@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VisualNotes.API/VisualNotes.API.csproj" />
+    <Project Path="src/VisualNotes.Shared/VisualNotes.Shared.csproj" />
+    <Project Path="src/VisualNotes.Web/VisualNotes.Web.csproj" />
+  </Folder>
+</Solution>

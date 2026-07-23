@@ -1,0 +1,6 @@
+@VisualNotes.API_HostAddress = http://localhost:5024
+
+GET {{VisualNotes.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

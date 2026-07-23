@@ -1,0 +1,223 @@
+﻿@page "/"
+@page "/posts"
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<div class="notepad-container">
+
+    <!-- CABEÇALHO -->
+    <div class="header-section">
+        <div class="notepad-icon">📋</div>
+        <h1>Visual Notes</h1>
+        <p>Write. Save. Remember.</p>
+    </div>
+
+    <!-- FORMULÁRIO DE CRIAÇÃO -->
+    <div class="create-card">
+        <input class="input-title" @bind="novoTitulo" placeholder="Note title..." />
+        <textarea class="input-body" @bind="conteudoNota" placeholder="Write your note here..."></textarea>
+        
+        <!-- SELEÇÃO DE CATEGORIA E COR PASTEL -->
+        <div class="form-options">
+            <select class="select-custom" @bind="categoriaSelecionada">
+                <option value="General">📌 Geral</option>
+                <option value="Work">💼 Trabalho</option>
+                <option value="Study">📚 Estudos</option>
+                <option value="Personal">🏠 Pessoal</option>
+            </select>
+
+            <select class="select-custom" @bind="corSelecionada">
+                <option value="note-color-0">🟡 Amarelo Pastel</option>
+                <option value="note-color-1">🔴 Rosa Pastel</option>
+                <option value="note-color-2">🔵 Azul Pastel</option>
+                <option value="note-color-3">🟢 Verde Pastel</option>
+                <option value="note-color-4">🟣 Roxo Pastel</option>
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-send" @onclick="SalvarNota">
+                🚀 Send Note
+            </button>
+        </div>
+
+        @if (!string.IsNullOrEmpty(statusMensagem))
+        {
+            <div class="status-msg">@statusMensagem</div>
+        }
+    </div>
+
+    <!-- CAMPO DE BUSCA EM TEMPO REAL -->
+    <div class="search-container">
+        <input class="input-search" 
+               @bind="termoBusca" 
+               @bind:event="oninput" 
+               placeholder="🔍 Search notes by title, content or category..." />
+    </div>
+
+    <!-- DIVISOR -->
+    <div class="divider">
+        <span>Your Recent Notes (Page @paginaAtual)</span>
+    </div>
+
+    <!-- LISTA DE POST-ITS FILTRADA -->
+    @if (listaDeNotas == null)
+    {
+        <p><em>Loading notes from database...</em></p>
+    }
+    else if (!NotasFiltradas.Any())
+    {
+        <p><em>No notes match your search.</em></p>
+    }
+    else
+    {
+        <div class="notes-grid">
+            @foreach (var nota in NotasFiltradas)
+            {
+                <div class="sticky-note @nota.Color">
+                    <div>
+                        <span class="category-badge">@nota.Category</span>
+                        <div class="note-title">@nota.Title</div>
+                        <div class="note-body">@nota.Content</div>
+                    </div>
+
+                    <button class="btn-delete" title="Delete Note" @onclick="() => DeletarNota(nota.Id)">
+                        🗑️
+                    </button>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- PAGINAÇÃO -->
+    <div class="pagination-controls">
+        <button class="btn-page" @onclick="PaginaAnterior" disabled="@(paginaAtual == 1)">
+            ◀ Previous
+        </button>
+
+        <span>Page <strong>@paginaAtual</strong></span>
+
+        <button class="btn-page" @onclick="ProximaPagina">
+            Next ▶
+        </button>
+    </div>
+
+</div>
+
+@code {
+    private string novoTitulo = "";
+    private string conteudoNota = "";
+    private string categoriaSelecionada = "General";
+    private string corSelecionada = "note-color-0";
+    private string termoBusca = "";
+    private string statusMensagem = "";
+    
+    private int paginaAtual = 1;
+    private int itensPorPagina = 5;
+    private List<NoteDto>? listaDeNotas;
+
+    // FILTRO EM TEMPO REAL
+    private IEnumerable<NoteDto> NotasFiltradas
+    {
+        get
+        {
+            if (listaDeNotas == null) return Enumerable.Empty<NoteDto>();
+
+            if (string.IsNullOrWhiteSpace(termoBusca))
+                return listaDeNotas;
+
+            return listaDeNotas.Where(n =>
+                n.Title.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
+                n.Content.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
+                n.Category.Contains(termoBusca, StringComparison.OrdinalIgnoreCase)
+            );
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarNotas();
+    }
+
+    private async Task CarregarNotas()
+    {
+        try
+        {
+            // Agora faz a busca na API em C#
+            var dadosApi = await Http.GetFromJsonAsync<List<NoteDto>>($"api/notes?page={paginaAtual}&limit={itensPorPagina}");
+            if (dadosApi != null)
+            {
+                listaDeNotas = dadosApi;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+            listaDeNotas = new List<NoteDto>();
+        }
+    }
+
+    private async Task SalvarNota()
+    {
+        if (!string.IsNullOrWhiteSpace(novoTitulo) && !string.IsNullOrWhiteSpace(conteudoNota))
+        {
+            var novaNota = new NoteDto 
+            { 
+                Title = novoTitulo, 
+                Content = conteudoNota, 
+                Category = categoriaSelecionada,
+                Color = corSelecionada
+            };
+
+        // Envia para o banco SQLite via POST na nossa API
+        var resposta = await Http.PostAsJsonAsync("api/notes", novaNota);
+
+        if (resposta.IsSuccessStatusCode)
+        {
+            statusMensagem = "✅ Note saved to SQLite database!";
+            
+            // 1. Volta para a página 1 para garantir que a nova nota apareça no topo
+            paginaAtual = 1; 
+
+            // 2. Recarrega a lista direto da API (mantendo o limite exato de 5 notas por página)
+            await CarregarNotas();
+
+            // 3. Limpa os campos do formulário
+            novoTitulo = "";
+            conteudoNota = "";
+        }
+    }
+}
+
+    private async Task DeletarNota(int id)
+{
+    bool confirmou = await JS.InvokeAsync<bool>("confirm", "Are you sure you want to delete this note?");
+    if (!confirmou) return;
+
+    var resposta = await Http.DeleteAsync($"api/notes/{id}");
+    if (resposta.IsSuccessStatusCode)
+    {
+        statusMensagem = "🗑️ Note removed from database!";
+        // Recarrega da API para puxar o próximo item da fila automaticamente
+        await CarregarNotas(); 
+    }
+}
+
+    private async Task ProximaPagina()
+    {
+        paginaAtual++;
+        statusMensagem = "";
+        await CarregarNotas();
+    }
+
+    private async Task PaginaAnterior()
+    {
+        if (paginaAtual > 1)
+        {
+            paginaAtual--;
+            statusMensagem = "";
+            await CarregarNotas();
+        }
+    }
+}
