@@ -4,13 +4,13 @@ html, body {
     padding: 0;
     width: 100%;
     min-height: 100vh;
-    background-color: #fdfbf7; /* Tom pastel de fundo */
+    background-color: #fff7e8; /* Tom pastel de fundo */
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 /* Container principal da página com fundo creme/pastel */
 .notepad-container {
-    background-color: #fcfaf4;
+    background-color: #ffe69d;
     min-height: 100vh;
     padding: 40px 20px;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -169,11 +169,11 @@ html, body {
 }
 
 /* Cores Pastel dos Post-its */
-.note-color-0 { background-color: #fff4bd; } /* Amarelo */
-.note-color-1 { background-color: #ffd6dc; } /* Rosa */
-.note-color-2 { background-color: #d0e8ff; } /* Azul */
-.note-color-3 { background-color: #d7f7d4; } /* Verde */
-.note-color-4 { background-color: #ebd7ff; } /* Roxo */
+.note-color-0 { background-color: #fff692; } /* Amarelo */
+.note-color-1 { background-color: #ff838b; } /* Rosa */
+.note-color-2 { background-color: #95d5ff; } /* Azul */
+.note-color-3 { background-color: #93ffcc; } /* Verde */
+.note-color-4 { background-color: #c48dff; } /* Roxo */
 
 .note-title {
     font-weight: 700;

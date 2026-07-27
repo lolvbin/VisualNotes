@@ -58,3 +58,84 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+/* Repaginada no Design */
+
+/* Tonalidade global do aplicativo */
+body {
+    background-color: #F8F9FC !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #2D3748;
+}
+
+/* Limitador de largura para centralizar em telas ultrawide */
+.max-w-7xl {
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+/* Navbar estilo SaaS Moderno */
+.topbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+/* Links de Navegação com Pill Effect */
+.nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #4A5568;
+    text-decoration: none;
+    transition: all 0.2s ease-in-out;
+}
+
+.nav-btn:hover {
+    background-color: #EDF2F7;
+    color: #1A202C;
+}
+
+.nav-btn.active {
+    background-color: #EEF2FF;
+    color: #4F46E5;
+    font-weight: 600;
+}
+
+/* Avatar do Usuário */
+.avatar-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: #EEF2FF;
+    color: #4F46E5;
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #E0E7FF;
+}
+
+/* Customização dos Cards do Novo Layout */
+.card-saas {
+    border: 1px solid #EDF2F7;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-saas:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+/* Cores Pastel das Notas idênticas ao Mockup */
+.note-bg-yellow { background-color: #fff692; }
+.note-bg-green  { background-color: #93ffcc; }
+.note-bg-blue   { background-color: #95d5ff; }
+.note-bg-purple { background-color: #c48dff; }
+.note-bg-pink   { background-color: #ff838b; }

@@ -1,160 +1,237 @@
 ﻿@page "/"
+@page "/posts"
 @rendermode InteractiveServer
 @inject HttpClient Http
 @inject IJSRuntime JS
 
-<div class="notepad-container">
+<PageTitle>Início - Visual Notes</PageTitle>
 
-    <!-- CABEÇALHO -->
-    <div class="header-section">
-        <div class="notepad-icon">📋</div>
-        <h1>Visual Notes</h1>
-        <p>Write. Save. Remember.</p>
+<!-- Boas-vindas -->
+<div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1">Olá, Vitor! 👋</h2>
+    <p class="text-muted mb-0">Capture suas ideias e organize suas notas.</p>
+</div>
+
+<!-- Card: Criar Nova Nota -->
+<div class="card card-saas border-0 bg-white p-4 mb-5">
+    <h6 class="fw-bold text-dark mb-3">Criar nova nota</h6>
+    
+    <div class="mb-3">
+        <input @bind="novoTitulo" class="form-control border-light-subtle bg-light-subtle p-3 rounded-3" placeholder="Título da nota..." />
+    </div>
+    
+    <div class="mb-3">
+        <textarea @bind="conteudoNota" class="form-control border-light-subtle bg-light-subtle p-3 rounded-3" rows="3" placeholder="Escreva sua nota aqui..."></textarea>
     </div>
 
-    <!-- FORMULÁRIO DE CRIAÇÃO -->
-    <div class="create-card">
-        <input class="input-title" @bind="novoTitulo" placeholder="Note title..." />
-        <textarea class="input-body" @bind="conteudoNota" placeholder="Write your note here..."></textarea>
-        
-        <!-- SELEÇÃO DE CATEGORIA E COR PASTEL -->
-        <div class="form-options">
-            <select class="select-custom" @bind="categoriaSelecionada">
-                <option value="General">📌 Geral</option>
-                <option value="Work">💼 Trabalho</option>
-                <option value="Study">📚 Estudos</option>
-                <option value="Personal">🏠 Pessoal</option>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <select @bind="categoriaSelecionada" class="form-select border-light-subtle bg-light-subtle w-auto rounded-3">
+                <option value="General">Selecionar categoria</option>
+                <option value="General">General</option>
+                <option value="Work">Work</option>
+                <option value="Study">Study</option>
+                <option value="Personal">Personal</option>
             </select>
 
-            <select class="select-custom" @bind="corSelecionada">
-                <option value="note-color-0">🟡 Amarelo Pastel</option>
-                <option value="note-color-1">🔴 Rosa Pastel</option>
-                <option value="note-color-2">🔵 Azul Pastel</option>
-                <option value="note-color-3">🟢 Verde Pastel</option>
-                <option value="note-color-4">🟣 Roxo Pastel</option>
-            </select>
+            <!-- Seletor de Cores -->
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Yellow" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #fff692;" @onclick='() => corSelecionada = "Yellow"' title="Amarelo"></button>
+                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Green" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #93ffcc;" @onclick='() => corSelecionada = "Green"' title="Verde"></button>
+                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Blue" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #95d5ff;" @onclick='() => corSelecionada = "Blue"' title="Azul"></button>
+                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Pink" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #ff838b;" @onclick='() => corSelecionada = "Pink"' title="Rosa"></button>
+                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Purple" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #c48dff;" @onclick='() => corSelecionada = "Purple"' title="Roxo"></button>
+            </div>
         </div>
 
-        <div class="form-actions">
-            <button class="btn-send" @onclick="SalvarNota">
-                🚀 Send Note
-            </button>
-        </div>
-
-        @if (!string.IsNullOrEmpty(statusMensagem))
-        {
-            <div class="status-msg">@statusMensagem</div>
-        }
+        <button class="btn btn-primary fw-semibold px-4 py-2 rounded-3" style="background-color: #6366F1; border: none;" @onclick="SalvarNota">
+            💾 Salvar nota
+        </button>
     </div>
 
-    <!-- CAMPO DE BUSCA EM TEMPO REAL -->
-    <div class="search-container">
-        <input class="input-search" 
-               @bind="termoBusca" 
-               @bind:event="oninput" 
-               placeholder="🔍 Search notes by title, content or category..." />
-    </div>
-
-    <!-- DIVISOR -->
-    <div class="divider">
-        <span>Your Recent Notes (Page @paginaAtual)</span>
-    </div>
-
-    <!-- LISTA DE POST-ITS FILTRADA -->
-    @if (listaDeNotas == null)
+    @if (!string.IsNullOrEmpty(statusMensagem))
     {
-        <p><em>Loading notes from database...</em></p>
+        <div class="alert alert-info mt-3 mb-0 py-2 border-0 rounded-3 text-center fs-6">
+            @statusMensagem
+        </div>
     }
-    else if (!NotasFiltradas.Any())
+</div>
+
+<!-- SEÇÃO 1: NOTAS FIXADAS (Ficam no topo sempre) -->
+@if (listaNotasFixadas != null && listaNotasFixadas.Any())
+{
+    <div class="mb-5">
+        <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+            <span>📌</span> Notas fixadas
+        </h6>
+
+        <div class="row g-3">
+            @foreach (var nota in listaNotasFixadas)
+            {
+                <div class="col-12 col-md-4">
+                    <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between @ObterClasseCor(nota.Color)">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="fw-bold text-dark mb-0">@nota.Title</h6>
+                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;" @onclick="() => TogglePin(nota.Id)" title="Desfixar nota">
+                                    📌
+                                </button>
+                            </div>
+                            <p class="text-dark opacity-75 small mb-3" style="white-space: pre-wrap;">@nota.Content</p>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-dark border-opacity-10">
+                            <span class="text-muted opacity-75 fw-medium" style="font-size: 0.75rem;">
+                                @nota.CreatedAt.ToString("dd/MM/yyyy")
+                            </span>
+                            <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;" @onclick="() => DeletarNota(nota.Id)" title="Mover para a lixeira">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- SEÇÃO 2: NOTAS RECENTES (Grid de 5 colunas em telas grandes) -->
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+            <span>🕒</span> Notas recentes
+        </h6>
+        <span class="text-primary small fw-semibold cursor-pointer">Ver todas</span>
+    </div>
+
+    @if (listaNotasRecentes == null)
     {
-        <p><em>No notes match your search.</em></p>
+        <p class="text-center text-muted py-4">Carregando notas...</p>
+    }
+    else if (!listaNotasRecentes.Any())
+    {
+        <div class="text-center py-4 bg-white rounded-4 p-4 card-saas border-0">
+            <span class="fs-2">📝</span>
+            <p class="text-muted small mb-0 mt-1">Nenhuma nota recente por aqui.</p>
+        </div>
     }
     else
     {
-        <div class="notes-grid">
-            @foreach (var nota in NotasFiltradas)
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3">
+            @foreach (var nota in listaNotasRecentes)
             {
-                <div class="sticky-note @nota.Color">
-                    <div>
-                        <span class="category-badge">@nota.Category</span>
-                        <div class="note-title">@nota.Title</div>
-                        <div class="note-body">@nota.Content</div>
+                <div class="col">
+                    <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between @ObterClasseCor(nota.Color)">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="fw-bold text-dark mb-0 text-truncate" style="max-width: 80%;">@nota.Title</h6>
+                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;" @onclick="() => TogglePin(nota.Id)" title="Fixar nota">
+                                    <span style="filter: grayscale(100%) opacity(0.5);">📌</span>
+                                </button>
+                            </div>
+                            <p class="text-dark opacity-75 small mb-3" style="white-space: pre-wrap; min-height: 48px;">@nota.Content</p>
+                        </div>
+                        
+                        <!-- Rodapé: Data na Esquerda + Lixeira na Direita -->
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-dark border-opacity-10">
+                            <span class="text-muted opacity-75 fw-medium" style="font-size: 0.75rem;">
+                                @nota.CreatedAt.ToString("dd/MM/yyyy")
+                            </span>
+                            <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;" @onclick="() => DeletarNota(nota.Id)" title="Mover para a lixeira">
+                                🗑️
+                            </button>
+                        </div>
                     </div>
-
-                    <button class="btn-delete" title="Delete Note" @onclick="() => DeletarNota(nota.Id)">
-                        🗑️
-                    </button>
                 </div>
             }
         </div>
     }
+</div>
 
-    <!-- PAGINAÇÃO -->
-    <div class="pagination-controls">
-        <button class="btn-page" @onclick="PaginaAnterior" disabled="@(paginaAtual == 1)">
-            ◀ Previous
-        </button>
+<!-- BARRA DE BUSCA E FILTROS (Posicionada na parte inferior, igual ao mockup) -->
+<div class="card card-saas border-0 bg-white p-3 mb-4">
+    <div class="row g-3 align-items-center">
+        <!-- Campo de Pesquisa -->
+        <div class="col-12 col-md-4">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-0 rounded-start-pill ps-3 text-muted">🔍</span>
+                <input @bind="termoBusca" @bind:after="BuscarNotas" @bind:event="oninput" class="form-control bg-light border-0 rounded-end-pill py-2 small" placeholder="Pesquisar notas..." />
+            </div>
+        </div>
 
-        <span>Page <strong>@paginaAtual</strong></span>
+        <!-- Filtros Direita -->
+        <div class="col-12 col-md-8 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+            <select @bind="categoriaFiltro" @bind:after="BuscarNotas" class="form-select border-light-subtle w-auto rounded-3 small">
+                <option value="All">Todas as categorias</option>
+                <option value="General">General</option>
+                <option value="Work">Work</option>
+                <option value="Study">Study</option>
+                <option value="Personal">Personal</option>
+            </select>
 
-        <button class="btn-page" @onclick="ProximaPagina">
-            Next ▶
-        </button>
+            <select @bind="corFiltro" @bind:after="BuscarNotas" class="form-select border-light-subtle w-auto rounded-3 small">
+                <option value="All">Todas as cores</option>
+                <option value="Yellow">Amarelo</option>
+                <option value="Green">Verde</option>
+                <option value="Blue">Azul</option>
+                <option value="Pink">Rosa</option>
+                <option value="Purple">Roxo</option>
+            </select>
+        </div>
     </div>
+</div>
 
+<!-- Paginação -->
+<div class="d-flex justify-content-center align-items-center gap-3 mb-5">
+    <button class="btn btn-outline-secondary rounded-pill px-4 btn-sm bg-white" @onclick="PaginaAnterior" disabled="@(paginaAtual == 1)">
+        ← Anterior
+    </button>
+    <span class="fw-semibold text-muted small">Página @paginaAtual</span>
+    <button class="btn btn-outline-secondary rounded-pill px-4 btn-sm bg-white" @onclick="ProximaPagina" disabled="@(listaNotasRecentes != null && listaNotasRecentes.Count < 5)">
+        Próxima →
+    </button>
 </div>
 
 @code {
     private string novoTitulo = "";
     private string conteudoNota = "";
     private string categoriaSelecionada = "General";
-    private string corSelecionada = "note-color-0";
-    private string termoBusca = "";
+    private string corSelecionada = "Yellow";
     private string statusMensagem = "";
-    
+    private string termoBusca = "";
+    private string categoriaFiltro = "All";
+    private string corFiltro = "All";
+
+    private List<NoteDto>? listaNotasFixadas;
+    private List<NoteDto>? listaNotasRecentes;
     private int paginaAtual = 1;
-    private int itensPorPagina = 5;
-    private List<NoteDto>? listaDeNotas;
-
-    // FILTRO EM TEMPO REAL
-    private IEnumerable<NoteDto> NotasFiltradas
-    {
-        get
-        {
-            if (listaDeNotas == null) return Enumerable.Empty<NoteDto>();
-
-            if (string.IsNullOrWhiteSpace(termoBusca))
-                return listaDeNotas;
-
-            return listaDeNotas.Where(n =>
-                n.Title.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
-                n.Content.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
-                n.Category.Contains(termoBusca, StringComparison.OrdinalIgnoreCase)
-            );
-        }
-    }
 
     protected override async Task OnInitializedAsync()
     {
-        await CarregarNotas();
+        await CarregarTodasNotas();
     }
 
-    private async Task CarregarNotas()
+    private async Task CarregarTodasNotas()
     {
-        try
-        {
-            // Agora faz a busca na API em C#
-            var dadosApi = await Http.GetFromJsonAsync<List<NoteDto>>($"api/notes?page={paginaAtual}&limit={itensPorPagina}");
-            if (dadosApi != null)
-            {
-                listaDeNotas = dadosApi;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-            listaDeNotas = new List<NoteDto>();
-        }
+        await CarregarNotasFixadas();
+        await CarregarNotasRecentes();
+    }
+
+    private async Task CarregarNotasFixadas()
+    {
+        listaNotasFixadas = await Http.GetFromJsonAsync<List<NoteDto>>("api/notes/pinned");
+    }
+
+    private async Task CarregarNotasRecentes()
+    {
+        var url = $"api/notes?search={Uri.EscapeDataString(termoBusca)}&category={categoriaFiltro}&color={corFiltro}&page={paginaAtual}&pageSize=5";
+        listaNotasRecentes = await Http.GetFromJsonAsync<List<NoteDto>>(url);
+    }
+
+    private async Task BuscarNotas()
+    {
+        paginaAtual = 1;
+        await CarregarNotasRecentes();
     }
 
     private async Task SalvarNota()
@@ -169,45 +246,39 @@
                 Color = corSelecionada
             };
 
-        // Envia para o banco SQLite via POST na nossa API
-        var resposta = await Http.PostAsJsonAsync("api/notes", novaNota);
+            var resposta = await Http.PostAsJsonAsync("api/notes", novaNota);
 
-        if (resposta.IsSuccessStatusCode)
-        {
-            statusMensagem = "✅ Note saved to SQLite database!";
-            
-            // 1. Volta para a página 1 para garantir que a nova nota apareça no topo
-            paginaAtual = 1; 
-
-            // 2. Recarrega a lista direto da API (mantendo o limite exato de 5 notas por página)
-            await CarregarNotas();
-
-            // 3. Limpa os campos do formulário
-            novoTitulo = "";
-            conteudoNota = "";
+            if (resposta.IsSuccessStatusCode)
+            {
+                statusMensagem = "✅ Nota criada com sucesso!";
+                paginaAtual = 1;
+                novoTitulo = "";
+                conteudoNota = "";
+                await CarregarTodasNotas();
+            }
         }
     }
-}
+
+    private async Task TogglePin(int id)
+    {
+        var resposta = await Http.PutAsync($"api/notes/{id}/pin", null);
+        if (resposta.IsSuccessStatusCode)
+        {
+            await CarregarTodasNotas();
+        }
+    }
 
     private async Task DeletarNota(int id)
-{
-    bool confirmou = await JS.InvokeAsync<bool>("confirm", "Are you sure you want to delete this note?");
-    if (!confirmou) return;
-
-    var resposta = await Http.DeleteAsync($"api/notes/{id}");
-    if (resposta.IsSuccessStatusCode)
     {
-        statusMensagem = "🗑️ Note removed from database!";
-        // Recarrega da API para puxar o próximo item da fila automaticamente
-        await CarregarNotas(); 
-    }
-}
+        bool confirmou = await JS.InvokeAsync<bool>("confirm", "Deseja mover esta nota para a lixeira?");
+        if (!confirmou) return;
 
-    private async Task ProximaPagina()
-    {
-        paginaAtual++;
-        statusMensagem = "";
-        await CarregarNotas();
+        var resposta = await Http.DeleteAsync($"api/notes/{id}");
+        if (resposta.IsSuccessStatusCode)
+        {
+            statusMensagem = "🗑️ Nota movida para a lixeira!";
+            await CarregarTodasNotas();
+        }
     }
 
     private async Task PaginaAnterior()
@@ -215,8 +286,26 @@
         if (paginaAtual > 1)
         {
             paginaAtual--;
-            statusMensagem = "";
-            await CarregarNotas();
+            await CarregarNotasRecentes();
         }
     }
+
+    private async Task ProximaPagina()
+    {
+        if (listaNotasRecentes != null && listaNotasRecentes.Count == 5)
+        {
+            paginaAtual++;
+            await CarregarNotasRecentes();
+        }
+    }
+
+    private string ObterClasseCor(string cor) => cor switch
+    {
+        "Yellow" => "note-bg-yellow",
+        "Green"  => "note-bg-green",
+        "Blue"   => "note-bg-blue",
+        "Pink"   => "note-bg-pink",
+        "Purple" => "note-bg-purple",
+        _        => "note-bg-yellow"
+    };
 }

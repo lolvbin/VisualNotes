@@ -11,7 +11,7 @@ using VisualNotes.API.Data;
 namespace VisualNotes.API.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260722183823_InitialCreate")]
+    [Migration("20260723140436_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -40,6 +40,9 @@ namespace VisualNotes.API.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsPinned")
                         .HasColumnType("INTEGER");

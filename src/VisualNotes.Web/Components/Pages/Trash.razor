@@ -1,0 +1,146 @@
+@page "/trash"
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>Lixeira - Visual Notes</PageTitle>
+
+<!-- Mensagem de Cabeçalho -->
+<div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+        <span class="text-danger">🗑️</span> Lixeira
+    </h2>
+    <p class="text-muted mb-0">Notas excluídas recentemente</p>
+</div>
+
+<!-- Banner de Aviso (Alerta Rosa/Vermelho Suave) -->
+<div class="p-3 mb-4 rounded-3 d-flex align-items-center gap-3" style="background-color: #FEF2F2; border: 1px solid #FEE2E2; color: #991B1B;">
+    <span class="fs-5">🗑️</span>
+    <span class="small fw-medium">As notas ficam na lixeira por 30 dias antes de serem excluídas permanentemente.</span>
+</div>
+
+<!-- Campo de Pesquisa na Lixeira -->
+<div class="mb-4 mx-auto" style="max-width: 500px;">
+    <div class="input-group">
+        <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3">🔍</span>
+        <input @bind="termoBusca" @bind:after="BuscarNotas" @bind:event="oninput" class="form-control border-start-0 rounded-end-pill py-2" placeholder="Pesquisar na lixeira..." />
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(statusMensagem))
+{
+    <div class="alert alert-info mb-4 py-2 border-0 rounded-3 text-center fs-6">
+        @statusMensagem
+    </div>
+}
+
+<!-- Lista de Notas da Lixeira (Layout Horizontal) -->
+@if (listaDeNotas == null)
+{
+    <p class="text-center text-muted py-5">Carregando notas da lixeira...</p>
+}
+else if (!listaDeNotas.Any())
+{
+    <div class="text-center py-5 bg-white rounded-4 card-saas p-5">
+        <span class="fs-1">✨</span>
+        <p class="text-muted fs-5 mt-2 mb-0">A lixeira está completamente vazia!</p>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3 mb-4">
+        @foreach (var nota in listaDeNotas)
+        {
+            <div class="card card-saas border-0 bg-white p-3 rounded-4">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    
+                    <!-- Lado Esquerdo: Bloco de Cor + Título e Conteúdo -->
+                    <div class="d-flex align-items-center gap-3 flex-grow-1">
+                        <!-- Quadrado colorido miniatura representativo da cor da nota -->
+                        <div class="rounded-3 flex-shrink-0 @ObterClasseCor(nota.Color)" style="width: 48px; height: 48px;"></div>
+                        
+                        <div>
+                            <h6 class="fw-bold text-dark mb-1">@nota.Title</h6>
+                            <p class="text-muted small mb-0 text-truncate" style="max-width: 450px;">@nota.Content</p>
+                        </div>
+                    </div>
+
+                    <!-- Lado Direito: Metadata e Ações -->
+                    <div class="d-flex align-items-center justify-content-between justify-content-md-end gap-4">
+                        <div class="text-md-end">
+                            <span class="d-block text-muted opacity-75" style="font-size: 0.75rem;">Excluída em</span>
+                            <span class="fw-semibold text-dark small">
+                                @(nota.DeletedAt?.ToString("dd/MM/yyyy HH:mm") ?? nota.CreatedAt.ToString("dd/MM/yyyy HH:mm"))
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                    <!-- Botão com hover corrigido -->
+                    <button class="btn btn-sm btn-light border border-secondary-subtle rounded-pill px-3 fw-bold text-dark shadow-sm" @onclick="() => RestaurarNota(nota.Id)">
+                        🔄 Restaurar
+                    </button>
+                    <button class="btn btn-sm btn-danger rounded-3 px-3 p-2 d-flex align-items-center justify-content-center shadow-sm" @onclick="() => DeletarPermanentemente(nota.Id)" title="Excluir permanentemente">
+                        🗑️
+                    </button>
+                        </div>
+                    </div>
+                </div>
+        }
+    </div>
+}
+
+@code {
+    private List<NoteDto>? listaDeNotas;
+    private string termoBusca = "";
+    private string statusMensagem = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarLixeira();
+    }
+
+    private async Task CarregarLixeira()
+    {
+        var url = $"api/notes/trash?search={Uri.EscapeDataString(termoBusca)}";
+        listaDeNotas = await Http.GetFromJsonAsync<List<NoteDto>>(url);
+    }
+
+    private async Task BuscarNotas()
+    {
+        await CarregarLixeira();
+    }
+
+    private async Task RestaurarNota(int id)
+    {
+        var resposta = await Http.PutAsync($"api/notes/{id}/restore", null);
+        if (resposta.IsSuccessStatusCode)
+        {
+            statusMensagem = "✅ Nota restaurada com sucesso!";
+            await CarregarLixeira();
+        }
+    }
+
+    private async Task DeletarPermanentemente(int id)
+    {
+        bool confirmou = await JS.InvokeAsync<bool>("confirm", "⚠️ ATENÇÃO: Esta ação é definitiva! Apagar permanentemente?");
+        if (!confirmou) return;
+
+        var resposta = await Http.DeleteAsync($"api/notes/{id}/permanent");
+        if (resposta.IsSuccessStatusCode)
+        {
+            statusMensagem = "🗑️ Nota excluída permanentemente do banco!";
+            await CarregarLixeira();
+        }
+    }
+
+    private string ObterClasseCor(string cor) => cor switch
+    {
+        "Yellow" => "note-bg-yellow",
+        "Green"  => "note-bg-green",
+        "Blue"   => "note-bg-blue",
+        "Pink"   => "note-bg-pink",
+        "Purple" => "note-bg-purple",
+        _        => "note-bg-yellow"
+    };
+}

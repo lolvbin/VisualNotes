@@ -22,7 +22,8 @@ namespace VisualNotes.API.Migrations
                     Category = table.Column<string>(type: "TEXT", nullable: false),
                     Color = table.Column<string>(type: "TEXT", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    IsPinned = table.Column<bool>(type: "INTEGER", nullable: false)
+                    IsPinned = table.Column<bool>(type: "INTEGER", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
