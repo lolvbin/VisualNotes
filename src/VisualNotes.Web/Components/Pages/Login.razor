@@ -1,0 +1,194 @@
+@page "/login"
+@layout VisualNotes.Web.Components.Layout.MainLayout
+
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json.Serialization
+@using Microsoft.AspNetCore.Components.Authorization
+@using VisualNotes.Web.Auth
+
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Visual Notes - Login</PageTitle>
+
+<div class="container mt-5 d-flex justify-content-center">
+    <div class="card shadow-sm p-4" style="max-width: 420px; width: 100%;">
+        <h3 class="text-center mb-4">@(isRegistering ? "Criar Conta" : "Entrar no Visual Notes")</h3>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger" role="alert">
+                @errorMessage
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success" role="alert">
+                @successMessage
+            </div>
+        }
+
+        <EditForm Model="authModel" OnValidSubmit="HandleAuthentication">
+            <DataAnnotationsValidator />
+
+            @* Campo de NOME (exibido apenas no Cadastro) *@
+            @if (isRegistering)
+            {
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nome Completo</label>
+                    <InputText @bind-Value="authModel.Name" class="form-control" placeholder="Seu nome" />
+                    <ValidationMessage For="@(() => authModel.Name)" class="text-danger small" />
+                </div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">E-mail</label>
+                <InputText @bind-Value="authModel.Email" class="form-control" placeholder="seu@email.com" />
+                <ValidationMessage For="@(() => authModel.Email)" class="text-danger small" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Senha</label>
+                <InputText @bind-Value="authModel.Password" type="password" class="form-control" placeholder="******" />
+                <ValidationMessage For="@(() => authModel.Password)" class="text-danger small" />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 mt-2" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    <span>Aguarde...</span>
+                }
+                else
+                {
+                    <span>@(isRegistering ? "Cadastrar e Entrar" : "Entrar")</span>
+                }
+            </button>
+        </EditForm>
+
+        <hr class="my-4" />
+
+        <div class="text-center">
+            <button class="btn btn-link p-0 text-decoration-none" @onclick="ToggleMode">
+                @(isRegistering ? "Já tem uma conta? Faça login" : "Não tem conta? Cadastre-se")
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private AuthModel authModel = new();
+    private bool isRegistering = false;
+    private bool isLoading = false;
+    private string? errorMessage;
+    private string? successMessage;
+
+    private void ToggleMode()
+    {
+        isRegistering = !isRegistering;
+        errorMessage = null;
+        successMessage = null;
+        authModel = new(); 
+    }
+
+    private async Task HandleAuthentication()
+    {
+        isLoading = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            if (isRegistering)
+            {
+                
+                if (string.IsNullOrWhiteSpace(authModel.Name))
+                {
+                    errorMessage = "O nome é obrigatório para cadastro.";
+                    isLoading = false;
+                    return;
+                }
+
+                var response = await Http.PostAsJsonAsync("api/auth/register", authModel);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    successMessage = "Conta criada com sucesso! Redirecionando para o login...";
+                    StateHasChanged();
+                    
+                    await Task.Delay(2000);
+                    ToggleMode();
+                }
+                else
+                {
+                    errorMessage = "Erro ao cadastrar. Verifique se o e-mail já existe ou se a senha atende aos requisitos.";
+                }
+            }
+            else
+            {
+                await PerformLogin();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Erro de conexão com o servidor: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task PerformLogin()
+    {
+        var response = await Http.PostAsJsonAsync("api/auth/login", new { Email = authModel.Email, Password = authModel.Password });
+
+        if (response.IsSuccessStatusCode)
+        {
+            var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var result = await response.Content.ReadFromJsonAsync<LoginResponse>(options);
+
+            var token = !string.IsNullOrEmpty(result?.AccessToken) ? result.AccessToken : result?.Token;
+
+            // CORREÇÃO: Agora o IF verifica a variável 'token' que você extraiu acima
+            if (!string.IsNullOrEmpty(token)) 
+            {
+                var customAuth = (CustomAuthStateProvider)AuthStateProvider;
+                await customAuth.MarkUserAsAuthenticated(token);
+
+                Navigation.NavigateTo("/posts");
+                return;
+            }
+            else 
+            {
+                errorMessage = "Falha ao ler o token de autenticação.";
+            }
+        }
+        else
+        {
+            errorMessage = "E-mail ou senha inválidos.";
+        }
+    }
+
+    private class AuthModel
+    {
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "O e-mail é obrigatório.")]
+        [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "A senha é obrigatória.")]
+        public string Password { get; set; } = string.Empty;
+    }
+
+    private class LoginResponse
+    {
+        [JsonPropertyName("accessToken")]
+        public string AccessToken { get; set; } = string.Empty;
+        
+        [JsonPropertyName("token")]
+        public string Token { get; set; } = string.Empty;
+    }
+}

@@ -1,0 +1,119 @@
+@page "/favorites"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject CategoryService CategoryService
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@using VisualNotes.Web.Services
+@using Microsoft.AspNetCore.Components.Authorization
+
+<PageTitle>Favoritos - Visual Notes</PageTitle>
+
+<!-- Mensagem de Cabeçalho -->
+<div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+        <span class="text-warning">⭐</span> Minhas Notas Favoritas
+    </h2>
+    <p class="text-muted mb-0">Suas notas marcadas com estrela reunidas em um só lugar</p>
+</div>
+
+@if (listaFavoritas == null)
+{
+    <p class="text-center text-muted py-5">Carregando favoritos...</p>
+}
+else if (!listaFavoritas.Any())
+{
+    <div class="text-center py-5 bg-white rounded-4 card-saas p-5">
+        <span class="fs-1">⭐</span>
+        <p class="text-muted fs-5 mt-2 mb-0">Você ainda não marcou nenhuma nota como favorita.</p>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4">
+        @foreach (var nota in listaFavoritas)
+        {
+            <div class="col">
+                <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between" style="background-color: @ObterCorFundoNota(nota);">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="fw-bold text-dark mb-0 text-truncate" style="max-width: 80%;">@nota.Title</h6>
+                            <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => RemoverFavorito(nota.Id)" title="Remover dos favoritos">
+                                ⭐
+                            </button>
+                        </div>
+                        <p class="text-dark opacity-75 small mb-3" style="white-space: pre-wrap; min-height: 48px;">@nota.Content</p>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top border-dark border-opacity-10">
+                        <span class="text-muted opacity-75 fw-medium" style="font-size: 0.75rem;">
+                            @nota.CreatedAt.ToString("dd/MM/yyyy")
+                        </span>
+                        <span class="badge bg-white text-dark opacity-75 rounded-pill px-2 py-1 text-uppercase fw-bold" style="font-size: 0.6rem;">
+                            @nota.Category
+                        </span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<NoteDto>? listaFavoritas;
+    private List<CategoryDto> listaCategorias = new();
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            if (!authState.User.Identity?.IsAuthenticated ?? true)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+        }
+        listaCategorias = await CategoryService.GetCategoriesAsync();
+        await CarregarFavoritos();
+    }
+
+    private async Task CarregarFavoritos()
+    {
+        listaFavoritas = await Http.GetFromJsonAsync<List<NoteDto>>("api/notes/favorites");
+    }
+
+    private async Task RemoverFavorito(int id)
+    {
+        await Http.PutAsync($"api/notes/{id}/favorites", null);
+        await CarregarFavoritos();
+    }
+
+    private string ObterCorFundoNota(NoteDto nota)
+{
+    // 1. Se a nota tiver um CategoryId associado, busca a cor Hex na lista de categorias
+    if (nota.CategoryId.HasValue)
+    {
+        var categoria = listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId.Value);
+        if (categoria != null && !string.IsNullOrEmpty(categoria.ColorHex))
+        {
+            return categoria.ColorHex;
+        }
+    }
+
+    // 2. Fallback: Se não tiver categoria relacional, usa a cor do atributo Color (em Hex)
+    return nota.Color switch
+    {
+        "Yellow" => "#fff692",
+        "Green"  => "#93ffcc",
+        "Blue"   => "#95d5ff",
+        "Pink"   => "#ff838b",
+        "Purple" => "#c48dff",
+        _        => "#fff692"
+    };
+}
+}

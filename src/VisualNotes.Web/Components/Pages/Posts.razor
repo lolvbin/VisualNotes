@@ -1,14 +1,22 @@
-﻿@page "/"
+@page "/"
 @page "/posts"
+
 @rendermode InteractiveServer
+@inject CategoryService CategoryService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
 @inject HttpClient Http
 @inject IJSRuntime JS
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using VisualNotes.Web.Services
 
 <PageTitle>Início - Visual Notes</PageTitle>
 
 <!-- Boas-vindas -->
 <div class="mb-4">
-    <h2 class="fw-bold text-dark mb-1">Olá, Vitor! 👋</h2>
+    <h2 class="fw-bold text-dark mb-1">Olá, @userName! 👋</h2>
     <p class="text-muted mb-0">Capture suas ideias e organize suas notas.</p>
 </div>
 
@@ -26,22 +34,17 @@
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div class="d-flex align-items-center gap-3 flex-wrap">
-            <select @bind="categoriaSelecionada" class="form-select border-light-subtle bg-light-subtle w-auto rounded-3">
-                <option value="General">Selecionar categoria</option>
-                <option value="General">General</option>
-                <option value="Work">Work</option>
-                <option value="Study">Study</option>
-                <option value="Personal">Personal</option>
-            </select>
+            <button type="button" @onclick="() => isCategoryModalOpen = true" class="btn btn-link text-decoration-none p-0 fw-semibold small" style="color: #6366F1;">
+                ⚙️ Gerenciar Categorias
+            </button>
 
-            <!-- Seletor de Cores -->
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Yellow" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #fff692;" @onclick='() => corSelecionada = "Yellow"' title="Amarelo"></button>
-                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Green" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #93ffcc;" @onclick='() => corSelecionada = "Green"' title="Verde"></button>
-                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Blue" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #95d5ff;" @onclick='() => corSelecionada = "Blue"' title="Azul"></button>
-                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Pink" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #ff838b;" @onclick='() => corSelecionada = "Pink"' title="Rosa"></button>
-                <button type="button" class="btn p-0 rounded-circle border-2 @(corSelecionada == "Purple" ? "border-dark shadow-sm" : "border-transparent")" style="width: 26px; height: 26px; background-color: #c48dff;" @onclick='() => corSelecionada = "Purple"' title="Roxo"></button>
-            </div>
+            <select @bind="categoriaSelecionadaId" class="form-select border-light-subtle bg-light-subtle w-auto rounded-3">
+            <option value="">Sem categoria</option>
+                @foreach (var cat in listaCategorias)
+                {
+                    <option value="@cat.Id">@cat.Name</option>
+                }
+            </select>
         </div>
 
         <button class="btn btn-primary fw-semibold px-4 py-2 rounded-3" style="background-color: #6366F1; border: none;" @onclick="SalvarNota">
@@ -57,7 +60,7 @@
     }
 </div>
 
-<!-- SEÇÃO 1: NOTAS FIXADAS (Ficam no topo sempre) -->
+<!-- SEÇÃO 1: NOTAS FIXADAS -->
 @if (listaNotasFixadas != null && listaNotasFixadas.Any())
 {
     <div class="mb-5">
@@ -69,24 +72,34 @@
             @foreach (var nota in listaNotasFixadas)
             {
                 <div class="col-12 col-md-4">
-                    <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between @ObterClasseCor(nota.Color)">
+                    <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between" style="background-color: @ObterCorFundoNota(nota);">
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h6 class="fw-bold text-dark mb-0">@nota.Title</h6>
-                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;" @onclick="() => TogglePin(nota.Id)" title="Desfixar nota">
-                                    📌
-                                </button>
+                                <h6 class="fw-bold text-dark mb-0 cursor-pointer" @onclick="() => AbrirModalEdicao(nota)">@nota.Title</h6>
+                                <div class="d-flex gap-1">
+                                    <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => ToggleFavorite(nota.Id)" title="Favoritar">
+                                        <span style="filter: @(nota.IsFavorite ? "none" : "grayscale(100%) opacity(0.4)")">⭐</span>
+                                    </button>
+                                    <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => TogglePin(nota.Id)" title="Desfixar">
+                                        📌
+                                    </button>
+                                </div>
                             </div>
-                            <p class="text-dark opacity-75 small mb-3" style="white-space: pre-wrap;">@nota.Content</p>
+                            <p class="text-dark opacity-75 small mb-3 cursor-pointer" style="white-space: pre-wrap;" @onclick="() => AbrirModalEdicao(nota)">@nota.Content</p>
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center pt-2 border-top border-dark border-opacity-10">
                             <span class="text-muted opacity-75 fw-medium" style="font-size: 0.75rem;">
                                 @nota.CreatedAt.ToString("dd/MM/yyyy")
                             </span>
-                            <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;" @onclick="() => DeletarNota(nota.Id)" title="Mover para a lixeira">
-                                🗑️
-                            </button>
+                            <div class="d-flex gap-1">
+                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => AbrirModalEdicao(nota)" title="Editar nota">
+                                    ✏️
+                                </button>
+                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => DeletarNota(nota.Id)" title="Lixeira">
+                                    🗑️
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -95,13 +108,12 @@
     </div>
 }
 
-<!-- SEÇÃO 2: NOTAS RECENTES (Grid de 5 colunas em telas grandes) -->
+<!-- SEÇÃO 2: NOTAS RECENTES -->
 <div class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
             <span>🕒</span> Notas recentes
         </h6>
-        <span class="text-primary small fw-semibold cursor-pointer">Ver todas</span>
     </div>
 
     @if (listaNotasRecentes == null)
@@ -121,25 +133,34 @@
             @foreach (var nota in listaNotasRecentes)
             {
                 <div class="col">
-                    <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between @ObterClasseCor(nota.Color)">
+                    <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between" style="background-color: @ObterCorFundoNota(nota);">
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h6 class="fw-bold text-dark mb-0 text-truncate" style="max-width: 80%;">@nota.Title</h6>
-                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;" @onclick="() => TogglePin(nota.Id)" title="Fixar nota">
-                                    <span style="filter: grayscale(100%) opacity(0.5);">📌</span>
-                                </button>
+                                <h6 class="fw-bold text-dark mb-0 text-truncate cursor-pointer" style="max-width: 70%;" @onclick="() => AbrirModalEdicao(nota)">@nota.Title</h6>
+                                <div class="d-flex gap-1">
+                                    <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => ToggleFavorite(nota.Id)" title="Favoritar">
+                                        <span style="filter: @(nota.IsFavorite ? "none" : "grayscale(100%) opacity(0.4)")">⭐</span>
+                                    </button>
+                                    <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => TogglePin(nota.Id)" title="Fixar">
+                                        <span style="filter: grayscale(100%) opacity(0.5);">📌</span>
+                                    </button>
+                                </div>
                             </div>
-                            <p class="text-dark opacity-75 small mb-3" style="white-space: pre-wrap; min-height: 48px;">@nota.Content</p>
+                            <p class="text-dark opacity-75 small mb-3 cursor-pointer" style="white-space: pre-wrap; min-height: 48px;" @onclick="() => AbrirModalEdicao(nota)">@nota.Content</p>
                         </div>
                         
-                        <!-- Rodapé: Data na Esquerda + Lixeira na Direita -->
                         <div class="d-flex justify-content-between align-items-center pt-2 border-top border-dark border-opacity-10">
                             <span class="text-muted opacity-75 fw-medium" style="font-size: 0.75rem;">
                                 @nota.CreatedAt.ToString("dd/MM/yyyy")
                             </span>
-                            <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;" @onclick="() => DeletarNota(nota.Id)" title="Mover para a lixeira">
-                                🗑️
-                            </button>
+                            <div class="d-flex gap-1">
+                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => AbrirModalEdicao(nota)" title="Editar nota">
+                                    ✏️
+                                </button>
+                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => DeletarNota(nota.Id)" title="Lixeira">
+                                    🗑️
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -148,10 +169,9 @@
     }
 </div>
 
-<!-- BARRA DE BUSCA E FILTROS (Posicionada na parte inferior, igual ao mockup) -->
+<!-- BARRA DE BUSCA E FILTROS -->
 <div class="card card-saas border-0 bg-white p-3 mb-4">
     <div class="row g-3 align-items-center">
-        <!-- Campo de Pesquisa -->
         <div class="col-12 col-md-4">
             <div class="input-group">
                 <span class="input-group-text bg-light border-0 rounded-start-pill ps-3 text-muted">🔍</span>
@@ -159,23 +179,13 @@
             </div>
         </div>
 
-        <!-- Filtros Direita -->
         <div class="col-12 col-md-8 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
-            <select @bind="categoriaFiltro" @bind:after="BuscarNotas" class="form-select border-light-subtle w-auto rounded-3 small">
-                <option value="All">Todas as categorias</option>
-                <option value="General">General</option>
-                <option value="Work">Work</option>
-                <option value="Study">Study</option>
-                <option value="Personal">Personal</option>
-            </select>
-
-            <select @bind="corFiltro" @bind:after="BuscarNotas" class="form-select border-light-subtle w-auto rounded-3 small">
-                <option value="All">Todas as cores</option>
-                <option value="Yellow">Amarelo</option>
-                <option value="Green">Verde</option>
-                <option value="Blue">Azul</option>
-                <option value="Pink">Rosa</option>
-                <option value="Purple">Roxo</option>
+            <select @bind="categoriaFiltroId" @bind:after="BuscarNotas" class="form-select border-light-subtle w-auto rounded-3 small">
+                <option value="">Todas as categorias</option>
+                @foreach (var cat in listaCategorias)
+                {
+                    <option value="@cat.Id">@cat.Name</option>
+                }
             </select>
         </div>
     </div>
@@ -192,6 +202,51 @@
     </button>
 </div>
 
+<!-- MODAL DE EDIÇÃO DE NOTA (FLUTUANTE) -->
+@if (exibirModalEdicao && notaEdicao != null)
+{
+    <div class="modal-backdrop fade show position-fixed top-0 start-0 w-100 h-100" style="background-color: rgba(0,0,0,0.5); z-index: 1040;"></div>
+    
+    <div class="modal fade show d-block" tabindex="-1" style="z-index: 1050;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow-lg p-3">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark">✏️ Editar Nota</h5>
+                    <button type="button" class="btn-close" @onclick="FecharModalEdicao"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Título</label>
+                        <input @bind="notaEdicao.Title" class="form-control border-light-subtle bg-light-subtle rounded-3 p-2" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Conteúdo</label>
+                        <textarea @bind="notaEdicao.Content" class="form-control border-light-subtle bg-light-subtle rounded-3 p-2" rows="4"></textarea>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-muted">Categoria</label>
+                            <select @bind="notaEdicao.CategoryId" class="form-select border-light-subtle bg-light-subtle rounded-3">
+                                <option value="">Sem categoria</option>
+                                @foreach (var cat in listaCategorias)
+                                {
+                                    <option value="@cat.Id">@cat.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 gap-2">
+                    <button class="btn btn-light rounded-pill px-4 fw-semibold" @onclick="FecharModalEdicao">Cancelar</button>
+                    <button class="btn btn-primary rounded-pill px-4 fw-semibold" style="background-color: #6366F1; border: none;" @onclick="SalvarEdicao">Salvar Alterações</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<CategoryManagerModal IsVisible="isCategoryModalOpen" OnClose="AoFecharModalCategorias"/>
+
 @code {
     private string novoTitulo = "";
     private string conteudoNota = "";
@@ -199,34 +254,71 @@
     private string corSelecionada = "Yellow";
     private string statusMensagem = "";
     private string termoBusca = "";
-    private string categoriaFiltro = "All";
+    private int? categoriaFiltroId = null; // null = busca todas as categorias
     private string corFiltro = "All";
 
     private List<NoteDto>? listaNotasFixadas;
     private List<NoteDto>? listaNotasRecentes;
     private int paginaAtual = 1;
 
+    // Estado do Modal de Edição
+    private bool exibirModalEdicao = false;
+    private NoteDto? notaEdicao;
+    private string userName = "Usuário";
+    private bool isCategoryModalOpen = false;
+    private List<CategoryDto> listaCategorias = new();
+    private int? categoriaSelecionadaId; // Guarda o ID numérico da categoria
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            var user = authState.User;
+
+            // 1. Se não estiver autenticado, interrompe e vai para o login
+            if (!user.Identity?.IsAuthenticated ?? true)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+                // 2. Se estiver autenticado, captura o nome para a saudação "Olá, [Nome]!"
+                userName = user.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
+                ?? user.FindFirst("name")?.Value
+                ?? user.Identity?.Name
+                ?? "User";
+            }
+        // 3. Carrega as notas normais
+        await CarregarCategorias();
         await CarregarTodasNotas();
     }
 
     private async Task CarregarTodasNotas()
     {
-        await CarregarNotasFixadas();
-        await CarregarNotasRecentes();
+        try
+        {
+            await CarregarNotasFixadas();
+            await CarregarNotasRecentes();
+            // Demais chamadas HTTP...
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            Navigation.NavigateTo("/login");
+        }
     }
 
-    private async Task CarregarNotasFixadas()
-    {
-        listaNotasFixadas = await Http.GetFromJsonAsync<List<NoteDto>>("api/notes/pinned");
-    }
+    private async Task CarregarNotasFixadas() => listaNotasFixadas = await Http.GetFromJsonAsync<List<NoteDto>>("api/notes/pinned");
 
     private async Task CarregarNotasRecentes()
     {
-        var url = $"api/notes?search={Uri.EscapeDataString(termoBusca)}&category={categoriaFiltro}&color={corFiltro}&page={paginaAtual}&pageSize=5";
+        var categoryParam = categoriaFiltroId.HasValue ? categoriaFiltroId.Value.ToString() : "";
+        var url = $"api/notes?search={Uri.EscapeDataString(termoBusca)}&categoryId={categoryParam}&color={corFiltro}&page={paginaAtual}&pageSize=5";
         listaNotasRecentes = await Http.GetFromJsonAsync<List<NoteDto>>(url);
     }
+
 
     private async Task BuscarNotas()
     {
@@ -234,16 +326,21 @@
         await CarregarNotasRecentes();
     }
 
+    private async Task CarregarCategorias()
+{
+    listaCategorias = await CategoryService.GetCategoriesAsync();
+}
+
     private async Task SalvarNota()
     {
         if (!string.IsNullOrWhiteSpace(novoTitulo) && !string.IsNullOrWhiteSpace(conteudoNota))
         {
             var novaNota = new NoteDto 
             { 
-                Title = novoTitulo, 
-                Content = conteudoNota, 
-                Category = categoriaSelecionada,
-                Color = corSelecionada
+            Title = novoTitulo, 
+            Content = conteudoNota, 
+            CategoryId = categoriaSelecionadaId, 
+            Color = corSelecionada 
             };
 
             var resposta = await Http.PostAsJsonAsync("api/notes", novaNota);
@@ -254,6 +351,7 @@
                 paginaAtual = 1;
                 novoTitulo = "";
                 conteudoNota = "";
+                categoriaSelecionadaId = null;
                 await CarregarTodasNotas();
             }
         }
@@ -261,10 +359,46 @@
 
     private async Task TogglePin(int id)
     {
-        var resposta = await Http.PutAsync($"api/notes/{id}/pin", null);
-        if (resposta.IsSuccessStatusCode)
+        await Http.PutAsync($"api/notes/{id}/pin", null);
+        await CarregarTodasNotas();
+    }
+
+    private async Task ToggleFavorite(int id)
+    {
+        await Http.PutAsync($"api/notes/{id}/favorites", null);
+        await CarregarTodasNotas();
+    }
+
+    private void AbrirModalEdicao(NoteDto nota)
+    {
+        notaEdicao = new NoteDto
         {
-            await CarregarTodasNotas();
+            Id = nota.Id,
+            Title = nota.Title,
+            Content = nota.Content,
+            Category = nota.Category,
+            CategoryId = nota.CategoryId,
+            Color = nota.Color
+        };
+        exibirModalEdicao = true;
+    }
+
+    private void FecharModalEdicao()
+    {
+        exibirModalEdicao = false;
+        notaEdicao = null;
+    }
+
+    private async Task SalvarEdicao()
+    {
+        if (notaEdicao != null)
+        {
+            var resposta = await Http.PutAsJsonAsync($"api/notes/{notaEdicao.Id}", notaEdicao);
+            if (resposta.IsSuccessStatusCode)
+            {
+                FecharModalEdicao();
+                await CarregarTodasNotas();
+            }
         }
     }
 
@@ -273,39 +407,41 @@
         bool confirmou = await JS.InvokeAsync<bool>("confirm", "Deseja mover esta nota para a lixeira?");
         if (!confirmou) return;
 
-        var resposta = await Http.DeleteAsync($"api/notes/{id}");
-        if (resposta.IsSuccessStatusCode)
+        await Http.DeleteAsync($"api/notes/{id}");
+        statusMensagem = "🗑️ Nota movida para a lixeira!";
+        await CarregarTodasNotas();
+    }
+
+    private async Task PaginaAnterior() { if (paginaAtual > 1) { paginaAtual--; await CarregarNotasRecentes(); } }
+    private async Task ProximaPagina() { if (listaNotasRecentes?.Count == 5) { paginaAtual++; await CarregarNotasRecentes(); } }
+
+    private string ObterCorFundoNota(NoteDto nota)
+{
+    // 1. Se a nota tiver um CategoryId associado, busca a cor Hex na lista de categorias
+    if (nota.CategoryId.HasValue)
+    {
+        var categoria = listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId.Value);
+        if (categoria != null && !string.IsNullOrEmpty(categoria.ColorHex))
         {
-            statusMensagem = "🗑️ Nota movida para a lixeira!";
-            await CarregarTodasNotas();
+            return categoria.ColorHex;
         }
     }
 
-    private async Task PaginaAnterior()
+    // 2. Fallback: Se não tiver categoria relacional, usa a cor do atributo Color (em Hex)
+    return nota.Color switch
     {
-        if (paginaAtual > 1)
-        {
-            paginaAtual--;
-            await CarregarNotasRecentes();
-        }
-    }
-
-    private async Task ProximaPagina()
-    {
-        if (listaNotasRecentes != null && listaNotasRecentes.Count == 5)
-        {
-            paginaAtual++;
-            await CarregarNotasRecentes();
-        }
-    }
-
-    private string ObterClasseCor(string cor) => cor switch
-    {
-        "Yellow" => "note-bg-yellow",
-        "Green"  => "note-bg-green",
-        "Blue"   => "note-bg-blue",
-        "Pink"   => "note-bg-pink",
-        "Purple" => "note-bg-purple",
-        _        => "note-bg-yellow"
+        "Yellow" => "#fff692",
+        "Green"  => "#93ffcc",
+        "Blue"   => "#95d5ff",
+        "Pink"   => "#ff838b",
+        "Purple" => "#c48dff",
+        _        => "#fff692"
     };
+}
+
+    private async Task AoFecharModalCategorias()
+{
+    isCategoryModalOpen = false;
+    await CarregarCategorias(); // Atualiza a lista na página principal
+}
 }

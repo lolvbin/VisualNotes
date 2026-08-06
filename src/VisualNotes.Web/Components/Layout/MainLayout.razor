@@ -1,9 +1,15 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<div class="min-vh-100 d-flex flex-column">
+@using Microsoft.AspNetCore.Components.Authorization
+@using VisualNotes.Web.Auth
+
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<div class="min-vh-100 d-flex flex-column bg-light">
     <!-- Navbar Superior -->
-    <header class="topbar sticky-top shadow-sm">
-        <div class="max-w-7xl d-flex align-items-center justify-content-between py-2 px-4">
+    <header class="topbar sticky-top shadow-sm bg-white">
+        <div class="d-flex align-items-center justify-content-between py-2 px-4">
             
             <!-- Logo com Ícone Post-it -->
             <a href="posts" class="d-flex align-items-center gap-2 text-decoration-none text-dark fw-bold fs-5">
@@ -19,25 +25,34 @@
                 <a href="#" class="nav-btn text-muted opacity-50" onclick="return false;" title="Em breve">
                     📖 Quadros
                 </a>
-                <a href="#" class="nav-btn text-muted opacity-50" onclick="return false;" title="Em breve">
-                    📁 Categorias
-                </a>
-                <a href="#" class="nav-btn text-muted opacity-50" onclick="return false;" title="Em breve">
+                <NavLink href="favorites" class="nav-btn">
                     ⭐ Favoritos
-                </a>
+                </NavLink>
                 <NavLink href="trash" class="nav-btn">
                     🗑️ Lixeira
                 </NavLink>
             </nav>
 
-            <!-- Ações Direita (Tema + Avatar) -->
+            <!-- Ações Direita (Tema + Usuário + Avatar) -->
             <div class="d-flex align-items-center gap-3">
                 <button class="btn btn-sm btn-light rounded-circle p-2 border-0" title="Alternar tema">
                     ☀️
                 </button>
-                <div class="avatar-circle" title="Vitor">
-                    VL
-                </div>
+
+                <AuthorizeView>
+                    <Authorized>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted fw-bold small">Olá, @context.User.Identity?.Name</span>
+                            <div class="avatar-circle bg-primary text-white d-flex align-items-center justify-content-center rounded-circle" style="width: 32px; height: 32px;" title="@context.User.Identity?.Name">
+                                VL
+                            </div>
+                            <button class="btn btn-outline-danger btn-sm ms-2" @onclick="Logout">Sair</button>
+                        </div>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/login" class="btn btn-primary btn-sm">Entrar</a>
+                    </NotAuthorized>
+                </AuthorizeView>
             </div>
 
         </div>
@@ -45,8 +60,17 @@
 
     <!-- Conteúdo Dinâmico das Páginas -->
     <main class="flex-grow-1 py-4">
-        <div class="max-w-7xl px-4">
+        <div class="container">
             @Body
         </div>
     </main>
 </div>
+
+@code {
+    private async Task Logout()
+    {
+        var customAuth = (CustomAuthStateProvider)AuthStateProvider;
+        await customAuth.MarkUserAsLoggedOut();
+        Navigation.NavigateTo("/login");
+    }
+}

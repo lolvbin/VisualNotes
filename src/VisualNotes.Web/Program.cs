@@ -1,32 +1,44 @@
+using Microsoft.AspNetCore.Components.Authorization;
+using VisualNotes.Web.Auth;
+using VisualNotes.Web.Services;
 using VisualNotes.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// 1. Registra os componentes Razor
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Configura o cliente HTTP informando o endereço onde a sua API está rodando
-// OBS: Altere a porta (ex: 5048) para a porta real da sua API!
-builder.Services.AddScoped(sp => new HttpClient { 
-    BaseAddress = new Uri("http://localhost:5024") 
-});
+// 2. Segurança de Componentes Blazor (sem middlewares HTTP)
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddAuthorizationCore();
+
+// 3. Serviços da Aplicação
+builder.Services.AddScoped<LocalStorageService>();
+builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
+builder.Services.AddTransient<JwtAuthorizationHandler>();
+builder.Services.AddScoped<CategoryService>();
+
+builder.Services.AddHttpClient("VisualNotesAPI", client =>
+{
+    client.BaseAddress = new Uri("http://localhost:5024/");
+})
+.AddHttpMessageHandler<JwtAuthorizationHandler>();
+
+builder.Services.AddScoped(sp => 
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("VisualNotesAPI"));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
 
+app.UseStaticFiles();
 app.UseAntiforgery();
 
-app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

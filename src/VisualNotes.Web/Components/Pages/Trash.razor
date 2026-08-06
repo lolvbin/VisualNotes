@@ -1,7 +1,12 @@
 @page "/trash"
 @rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject CategoryService CategoryService
 @inject HttpClient Http
 @inject IJSRuntime JS
+
+@using VisualNotes.Web.Services
+@using Microsoft.AspNetCore.Components.Authorization
 
 <PageTitle>Lixeira - Visual Notes</PageTitle>
 
@@ -57,7 +62,7 @@ else
                     <!-- Lado Esquerdo: Bloco de Cor + Título e Conteúdo -->
                     <div class="d-flex align-items-center gap-3 flex-grow-1">
                         <!-- Quadrado colorido miniatura representativo da cor da nota -->
-                        <div class="rounded-3 flex-shrink-0 @ObterClasseCor(nota.Color)" style="width: 48px; height: 48px;"></div>
+                        <div class="rounded-3 flex-shrink-0" style="width: 48px; height: 48px; background-color: @ObterCorFundoNota(nota);"></div>
                         
                         <div>
                             <h6 class="fw-bold text-dark mb-1">@nota.Title</h6>
@@ -94,9 +99,27 @@ else
     private List<NoteDto>? listaDeNotas;
     private string termoBusca = "";
     private string statusMensagem = "";
+    private List<CategoryDto> listaCategorias = new();
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
+        // 1. Aguarda o CustomAuthStateProvider ler o LocalStorage
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            
+            // 2. Se o usuário NÃO estiver autenticado, redireciona para o login via Blazor
+            if (!authState.User.Identity?.IsAuthenticated ?? true)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+        }
+        listaCategorias = await CategoryService.GetCategoriesAsync();
+        // 3. Se estiver autenticado, carrega os dados da API normalmente
         await CarregarLixeira();
     }
 
@@ -108,7 +131,14 @@ else
 
     private async Task BuscarNotas()
     {
-        await CarregarLixeira();
+        try
+        {
+            await CarregarLixeira();
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            Navigation.NavigateTo("/login");
+        }
     }
 
     private async Task RestaurarNota(int id)
@@ -134,13 +164,27 @@ else
         }
     }
 
-    private string ObterClasseCor(string cor) => cor switch
+    private string ObterCorFundoNota(NoteDto nota)
+{
+    // 1. Se a nota tiver um CategoryId associado, busca a cor Hex na lista de categorias
+    if (nota.CategoryId.HasValue)
     {
-        "Yellow" => "note-bg-yellow",
-        "Green"  => "note-bg-green",
-        "Blue"   => "note-bg-blue",
-        "Pink"   => "note-bg-pink",
-        "Purple" => "note-bg-purple",
-        _        => "note-bg-yellow"
+        var categoria = listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId.Value);
+        if (categoria != null && !string.IsNullOrEmpty(categoria.ColorHex))
+        {
+            return categoria.ColorHex;
+        }
+    }
+
+    // 2. Fallback: Se não tiver categoria relacional, usa a cor do atributo Color (em Hex)
+    return nota.Color switch
+    {
+        "Yellow" => "#fff692",
+        "Green"  => "#93ffcc",
+        "Blue"   => "#95d5ff",
+        "Pink"   => "#ff838b",
+        "Purple" => "#c48dff",
+        _        => "#fff692"
     };
+}
 }
