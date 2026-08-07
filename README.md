@@ -58,7 +58,7 @@ VisualNotes/
 1. **Clonar o repositório:**
 
 ```bash
-git clone [https://github.com/lolvbin/VisualNotes.git](https://github.com/lolvbin/VisualNotes.git)
+git clone https://github.com/lolvbin/VisualNotes.git
 cd VisualNotes
 
 ```
