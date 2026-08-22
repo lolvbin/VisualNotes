@@ -1,6 +1,6 @@
 # 📋 VisualNotes
 
-> Uma aplicação Full-Stack C# moderna, responsiva e leve para criação e gerenciamento de notas visuais estilo post-it.
+> O **VisualNotes** é um sistema Full-Stack C# responsivo e moderno, criado para facilitar o gerenciamento de anotações e a estruturação de mapas mentais em um quadro interativo.
 
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
 ![Blazor](https://img.shields.io/badge/Blazor-Interactive--Server-512BD4?logo=blazor)
@@ -9,28 +9,37 @@
 
 ---
 
-<img width="1366" height="717" alt="Aplha UI" src="https://github.com/user-attachments/assets/51de7d02-ca69-4f91-8131-0f6766b1ed18" />
-
+<!-- Sugestão: Substitua esta imagem por um GIF mostrando o drag and drop e as conexões no canvas! -->
+<img width="1920" height="894" alt="Gif final" src="https://github.com/user-attachments/assets/c92160e8-ff45-40ce-b4a2-7bad3a7b32d4" />
 
 ---
 
-## ✨ Funcionalidades Atuais
+## ✨ Funcionalidades
 
-- 🎨 **Interface SaaS Moderna:** Design limpo com fundo neutro, cards em tons pastel e elementos visuais de alto contraste.
-- 🏷️ **Categorias Relacionais & Cores Dinâmicas:** Gerenciamento completo de categorias customizadas com seletor de cores (Hex) refletido em tempo real nos cards de notas.
-- 🛡️ **Exclusão Inteligente de Categorias:** Sistema de integridade de dados — ao excluir uma categoria vinculada a notas, o usuário escolhe entre transferir as notas para outra categoria ou mantê-las sem vínculo.
-- 📌 **Notas Fixadas Inteligentes:** Pinos dinâmicos que mantêm as notas importantes sempre visíveis no topo, sem interferir na paginação.
-- ⭐ **Favoritos & Organização:** Marque notas como favoritas para acesso rápido e visualização dedicada.
-- 🔍 **Busca & Filtros em Tempo Real:** Pesquisa por palavras-chave e filtragem por categorias relacionais ativas.
-- 🕒 **Paginação e Mídia Recente:** Exibição organizada em grid responsivo com limite de itens por página.
-- 🗑️ **Lixeira (Soft-Delete):** Controle de notas excluídas (`DeletedAt`), com opções de restauração rápida ou remoção permanente.
+### 🗺️ Quadros Visuais & Mapas Mentais
+* **Canvas Interativo:** Organize suas ideias em um espaço 2D infinito. Navegue arrastando a tela e use o scroll para aplicar zoom.
+* **Mapeamento e Conexões:** Crie links visuais entre diferentes cards utilizando linhas renderizadas em SVG para construir fluxos lógicos.
+* **Layout Automático:** Ferramenta inteligente que reorganiza suas notas na tela baseando-se nas dimensões de cada card para evitar sobreposições.
+* **Busca Integrada:** Localize conteúdos rapidamente. Os resultados ganham destaque visual no quadro sem alterar a posição original dos elementos.
+
+### 🎨 Design & Experiência
+* **Modo Escuro (Dark Mode):** Interface adaptável com suporte a temas claros e escuros, garantindo conforto visual em modais, menus e no próprio canvas.
+* **Visual Moderno:** Elementos SaaS bem definidos, contrastes suaves e responsividade para diferentes tamanhos de tela.
+
+### 🏷️ Organização Inteligente
+* **Categorias Customizadas:** Agrupe suas anotações e aplique cores Hex personalizadas que refletem instantaneamente no design dos cards.
+* **Pinos e Favoritos:** Fixe anotações importantes no topo ou marque-as como favoritas para acesso instantâneo.
+* **Lixeira Segura:** Sistema de exclusão lógica (Soft-Delete) que permite a recuperação de notas deletadas acidentalmente.
+* **Migração de Dados:** Ao excluir uma categoria, o sistema oferece a opção de transferir as notas existentes para outra pasta, mantendo a integridade.
+
+---
 
 ## 🛠️ Tecnologias Utilizadas
 
-- **Frontend:** Blazor Interactive Server (Bootstrap 5 + CSS Customizado)
-- **Backend:** ASP.NET Core Web API
-- **Banco de Dados:** SQLite com Entity Framework Core (Mapeamento Relacional e Migrações)
-- **Arquitetura:** Injeção de Dependências, DTOs Compartilhados e Comunicação REST
+* **Frontend:** Blazor Interactive Server, Bootstrap 5, CSS Customizado e JS Interop.
+* **Backend:** ASP.NET Core Web API.
+* **Banco de Dados:** SQLite com Entity Framework Core (Migrations e Relacionamentos).
+* **Arquitetura:** Padrão DTO, Injeção de Dependências e rotas RESTful.
 
 ---
 
@@ -39,9 +48,9 @@
 ```text
 VisualNotes/
 ├── src/
-│   ├── VisualNotes.API/      # Web API em ASP.NET Core + EF Core + SQLite
-│   ├── VisualNotes.Web/      # Interface Frontend em Blazor Interactive Server
-│   └── VisualNotes.Shared/   # DTOs e contratos compartilhados
+│   ├── VisualNotes.API/      # Web API (Controladores, Domínio e EF Core)
+│   ├── VisualNotes.Web/      # Interface Blazor (Componentes, JS Interop)
+│   └── VisualNotes.Shared/   # Contratos de Dados (DTOs)
 
 ```
 
@@ -51,11 +60,11 @@ VisualNotes/
 
 ### Pré-requisitos
 
-* [.NET 10 SDK](https://dotnet.microsoft.com/download) instalado em sua máquina.
+Certifique-se de ter o [.NET 10 SDK](https://dotnet.microsoft.com/download) instalado.
 
 ### Passo a Passo
 
-1. **Clonar o repositório:**
+**1. Clone o repositório:**
 
 ```bash
 git clone https://github.com/lolvbin/VisualNotes.git
@@ -63,19 +72,20 @@ cd VisualNotes
 
 ```
 
-2. **Executar a API (Backend):**
+**2. Inicie a API (Backend):**
 
 ```bash
 dotnet run --project src/VisualNotes.API
 
 ```
 
-3. **Executar a Aplicação Blazor (Frontend):**
-*(Em uma nova janela de terminal)*
+**3. Inicie o Frontend (Blazor):**
+Abra uma nova janela de terminal na mesma pasta raiz e execute:
 
 ```bash
 dotnet run --project src/VisualNotes.Web
 
 ```
 
-4. Abra o navegador e acesse a URL exibida no terminal do Blazor (exemplo: `http://localhost:5102`).
+**4. Acesse a aplicação:**
+Abra seu navegador e acesse a URL local gerada no terminal do Blazor (ex: `http://localhost:5102`).
