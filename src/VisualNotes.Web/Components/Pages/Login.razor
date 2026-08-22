@@ -10,25 +10,36 @@
 @inject NavigationManager Navigation
 @inject AuthenticationStateProvider AuthStateProvider
 
-<PageTitle>Visual Notes - Login</PageTitle>
+<PageTitle>Visual Notes</PageTitle>
 
-<div class="container mt-5 d-flex justify-content-center">
-    <div class="card shadow-sm p-4" style="max-width: 420px; width: 100%;">
-        <h3 class="text-center mb-4">@(isRegistering ? "Criar Conta" : "Entrar no Visual Notes")</h3>
+<div class="auth-container py-4">
+    <div class="card card-saas auth-card border-0 p-4 p-sm-5 shadow-sm rounded-4" style="background-color: var(--bg-card) !important;">
+        
+        <!-- Cabeçalho -->
+        <div class="text-center mb-4">
+            <h4 class="fw-bold theme-text mb-1">
+                @(isRegistering ? "Criar Conta no Visual Notes" : "Entrar no Visual Notes")
+            </h4>
+            <p class="text-muted small mb-0">
+                @(isRegistering ? "Preencha os dados para criar sua conta" : "Bem-vindo de volta! Acesse suas notas")
+            </p>
+        </div>
 
+        <!-- Alertas de Mensagens -->
         @if (!string.IsNullOrEmpty(errorMessage))
         {
-            <div class="alert alert-danger" role="alert">
+            <div class="alert alert-danger rounded-3 small py-2 border-0 shadow-sm mb-3" role="alert">
                 @errorMessage
             </div>
         }
         @if (!string.IsNullOrEmpty(successMessage))
         {
-            <div class="alert alert-success" role="alert">
+            <div class="alert alert-success rounded-3 small py-2 border-0 shadow-sm mb-3" role="alert">
                 @successMessage
             </div>
         }
 
+        <!-- Formulário Blazor com Validação -->
         <EditForm Model="authModel" OnValidSubmit="HandleAuthentication">
             <DataAnnotationsValidator />
 
@@ -36,25 +47,25 @@
             @if (isRegistering)
             {
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Nome Completo</label>
-                    <InputText @bind-Value="authModel.Name" class="form-control" placeholder="Seu nome" />
-                    <ValidationMessage For="@(() => authModel.Name)" class="text-danger small" />
+                    <label class="form-label small fw-bold theme-text">Nome Completo</label>
+                    <InputText @bind-Value="authModel.Name" class="form-control rounded-3 p-2.5" placeholder="Seu nome" />
+                    <ValidationMessage For="@(() => authModel.Name)" class="text-danger small mt-1" />
                 </div>
             }
 
             <div class="mb-3">
-                <label class="form-label fw-semibold">E-mail</label>
-                <InputText @bind-Value="authModel.Email" class="form-control" placeholder="seu@email.com" />
-                <ValidationMessage For="@(() => authModel.Email)" class="text-danger small" />
+                <label class="form-label small fw-bold theme-text">E-mail</label>
+                <InputText @bind-Value="authModel.Email" class="form-control rounded-3 p-2.5" placeholder="seu@email.com" />
+                <ValidationMessage For="@(() => authModel.Email)" class="text-danger small mt-1" />
             </div>
 
-            <div class="mb-3">
-                <label class="form-label fw-semibold">Senha</label>
-                <InputText @bind-Value="authModel.Password" type="password" class="form-control" placeholder="******" />
-                <ValidationMessage For="@(() => authModel.Password)" class="text-danger small" />
+            <div class="mb-4">
+                <label class="form-label small fw-bold theme-text">Senha</label>
+                <InputText @bind-Value="authModel.Password" type="password" class="form-control rounded-3 p-2.5" placeholder="••••••••" />
+                <ValidationMessage For="@(() => authModel.Password)" class="text-danger small mt-1" />
             </div>
 
-            <button type="submit" class="btn btn-primary w-100 py-2 mt-2" disabled="@isLoading">
+            <button type="submit" class="btn btn-primary w-100 py-2.5 rounded-3 fw-semibold shadow-sm mb-3" style="background-color: #6366F1; border: none;" disabled="@isLoading">
                 @if (isLoading)
                 {
                     <span class="spinner-border spinner-border-sm me-2"></span>
@@ -67,13 +78,15 @@
             </button>
         </EditForm>
 
-        <hr class="my-4" />
+        <div class="card-divider my-3"></div>
 
+        <!-- Botão Alternar Modo -->
         <div class="text-center">
-            <button class="btn btn-link p-0 text-decoration-none" @onclick="ToggleMode">
+            <button class="btn btn-link text-decoration-none small fw-semibold p-0" style="color: #6366F1;" @onclick="ToggleMode">
                 @(isRegistering ? "Já tem uma conta? Faça login" : "Não tem conta? Cadastre-se")
             </button>
         </div>
+
     </div>
 </div>
 
@@ -102,7 +115,6 @@
         {
             if (isRegistering)
             {
-                
                 if (string.IsNullOrWhiteSpace(authModel.Name))
                 {
                     errorMessage = "O nome é obrigatório para cadastro.";
@@ -151,7 +163,6 @@
 
             var token = !string.IsNullOrEmpty(result?.AccessToken) ? result.AccessToken : result?.Token;
 
-            // CORREÇÃO: Agora o IF verifica a variável 'token' que você extraiu acima
             if (!string.IsNullOrEmpty(token)) 
             {
                 var customAuth = (CustomAuthStateProvider)AuthStateProvider;

@@ -235,10 +235,99 @@ namespace VisualNotes.API.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("VisualNotes.API.Entities.Board", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Boards");
+                });
+
+            modelBuilder.Entity("VisualNotes.API.Entities.BoardNote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BoardId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Height")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("NoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("PositionX")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("PositionY")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Width")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("ZIndex")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoardId");
+
+                    b.HasIndex("NoteId");
+
+                    b.ToTable("BoardNotes");
+                });
+
+            modelBuilder.Entity("VisualNotes.API.Entities.BoardNoteConnection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BoardId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Label")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SourceNoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TargetNoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoardId");
+
+                    b.HasIndex("SourceNoteId");
+
+                    b.HasIndex("TargetNoteId");
+
+                    b.ToTable("BoardNoteConnections");
+                });
+
             modelBuilder.Entity("VisualNotes.API.Entities.Note", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("BoardId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("CategoryId")
@@ -258,6 +347,9 @@ namespace VisualNotes.API.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<double>("Height")
+                        .HasColumnType("REAL");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
@@ -267,6 +359,12 @@ namespace VisualNotes.API.Migrations
                     b.Property<bool>("IsPinned")
                         .HasColumnType("INTEGER");
 
+                    b.Property<double>("PositionX")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("PositionY")
+                        .HasColumnType("REAL");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -275,7 +373,15 @@ namespace VisualNotes.API.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<double>("Width")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("ZIndex")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("BoardId");
 
                     b.HasIndex("CategoryId");
 
@@ -333,12 +439,63 @@ namespace VisualNotes.API.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VisualNotes.API.Entities.BoardNote", b =>
+                {
+                    b.HasOne("VisualNotes.API.Entities.Board", "Board")
+                        .WithMany("BoardNotes")
+                        .HasForeignKey("BoardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VisualNotes.API.Entities.Note", "Note")
+                        .WithMany("BoardNotes")
+                        .HasForeignKey("NoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Board");
+
+                    b.Navigation("Note");
+                });
+
+            modelBuilder.Entity("VisualNotes.API.Entities.BoardNoteConnection", b =>
+                {
+                    b.HasOne("VisualNotes.API.Entities.Board", "Board")
+                        .WithMany()
+                        .HasForeignKey("BoardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VisualNotes.API.Entities.Note", "SourceNote")
+                        .WithMany()
+                        .HasForeignKey("SourceNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VisualNotes.API.Entities.Note", "TargetNote")
+                        .WithMany()
+                        .HasForeignKey("TargetNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Board");
+
+                    b.Navigation("SourceNote");
+
+                    b.Navigation("TargetNote");
+                });
+
             modelBuilder.Entity("VisualNotes.API.Entities.Note", b =>
                 {
+                    b.HasOne("VisualNotes.API.Entities.Board", "Board")
+                        .WithMany()
+                        .HasForeignKey("BoardId");
+
                     b.HasOne("Category", "Category")
                         .WithMany("Notes")
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .HasForeignKey("CategoryId");
+
+                    b.Navigation("Board");
 
                     b.Navigation("Category");
                 });
@@ -346,6 +503,16 @@ namespace VisualNotes.API.Migrations
             modelBuilder.Entity("Category", b =>
                 {
                     b.Navigation("Notes");
+                });
+
+            modelBuilder.Entity("VisualNotes.API.Entities.Board", b =>
+                {
+                    b.Navigation("BoardNotes");
+                });
+
+            modelBuilder.Entity("VisualNotes.API.Entities.Note", b =>
+                {
+                    b.Navigation("BoardNotes");
                 });
 #pragma warning restore 612, 618
         }

@@ -1,0 +1,763 @@
+@page "/quadros"
+
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+
+@implements IDisposable
+
+@using VisualNotes.Shared
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Authorization
+
+<style>
+    /* ==========================================================================
+       CANVAS VIEWPORT & BACKGROUND (Roxo Soft)
+       ========================================================================== */
+    .canvas-viewport {
+        width: 100%;
+        height: calc(100vh - 170px);
+        min-height: 480px;
+        position: relative;
+        overflow: hidden;
+        background-color: #f5f3ff;
+        background-image: radial-gradient(#c084fc 1.2px, transparent 1.2px);
+        background-size: 24px 24px;
+        border-radius: 16px;
+        border: 1px solid #e9d5ff;
+        transition: background-color 0.3s ease;
+    }
+
+    body.dark-mode .canvas-viewport {
+        background-color: #0f111d;
+        background-image: radial-gradient(#4c1d95 1.2px, transparent 1.2px);
+        border-color: #1e1b4b;
+    }
+
+    .canvas-world {
+        position: absolute;
+        width: 5000px;
+        height: 5000px;
+        transform-origin: 0 0;
+        top: 0;
+        left: 0;
+    }
+
+    .canvas-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: auto;
+    }
+
+    .canvas-connection-line:hover {
+        stroke: #ef4444 !important;
+        stroke-width: 5 !important;
+    }
+
+    /* ==========================================================================
+       CARDS DE NOTAS (Sem Shift de Layout)
+       ========================================================================== */
+    .canvas-card {
+        position: absolute !important;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+        box-sizing: border-box;
+        min-width: 220px;
+        min-height: 140px;
+        resize: both;
+        overflow: hidden;
+        border-radius: 14px !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease, outline 0.15s ease;
+    }
+
+    .canvas-card:active {
+        cursor: grabbing;
+    }
+
+    .card-connecting {
+        outline: 3px dashed #6366f1 !important;
+        outline-offset: 3px;
+        box-shadow: 0 0 16px rgba(99, 102, 241, 0.35) !important;
+    }
+
+    .card-search-focused {
+        outline: 3px solid #3b82f6 !important;
+        outline-offset: 3px;
+        box-shadow: 0 0 16px rgba(59, 130, 246, 0.4) !important;
+    }
+
+    .editable-input {
+        background: transparent;
+        border: none;
+        outline: none;
+        width: 100%;
+        font-weight: 700;
+    }
+
+    .editable-textarea {
+        background: transparent;
+        border: none;
+        outline: none;
+        width: 100%;
+        resize: none;
+        height: calc(100% - 36px);
+    }
+
+    .card-action-btn {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        padding: 2px 6px;
+        border-radius: 6px;
+        transition: all 0.2s ease;
+    }
+
+    .card-action-btn:hover {
+        background-color: rgba(239, 68, 68, 0.12);
+        color: #ef4444;
+    }
+
+    .card-divider {
+        height: 1px;
+        background-color: rgba(0, 0, 0, 0.08);
+        width: 100%;
+    }
+
+    body.dark-mode .card-divider {
+        background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Suporte a Dark Mode para Selects e Inputs */
+    body.dark-mode .form-select,
+    body.dark-mode .form-control,
+    body.dark-mode .input-group-text {
+        background-color: #1e1b4b !important;
+        color: #e2e8f0 !important;
+        border-color: #312e81 !important;
+    }
+
+    /* Modal Refatorada */
+    body.dark-mode .modal-content {
+        background-color: #0f111d !important;
+        color: #f1f5f9 !important;
+        border: 1px solid #1e1b4b;
+    }
+
+    .modal-note-card {
+        background-color: var(--bg-card, #ffffff);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        transition: transform 0.15s ease;
+    }
+
+    body.dark-mode .modal-note-card {
+        background-color: #181a2a;
+        color: #f1f5f9;
+    }
+</style>
+
+<!-- BARRA DE FERRAMENTAS SUPERIOR -->
+<div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+    <div class="d-flex align-items-center gap-3">
+        <div>
+            <h3 class="fw-bold mb-0">Quadro Visual</h3>
+            <p class="text-muted small mb-0">Arraste com Botão do Meio / Shift para navegar. Scroll para Zoom.</p>
+        </div>
+
+        <div class="vr mx-1 align-self-stretch my-1 opacity-25"></div>
+
+        <!-- Dropdown de Quadros ajustado para Modo Escuro -->
+        <div class="d-flex align-items-center gap-2">
+            <select class="form-select form-select-sm fw-semibold rounded-3 shadow-sm" style="min-width: 190px;" value="@quadroAtivoId" @onchange="TrocarQuadro">
+                @foreach (var q in listaQuadros)
+                {
+                    <option value="@q.Id">@q.Name (@q.NotesCount)</option>
+                }
+            </select>
+
+            <button class="btn btn-primary btn-sm rounded-3 fw-bold d-flex align-items-center gap-1" style="background-color: #6366f1; border: none;" @onclick="() => exibirModalNovoQuadro = true">
+                <i class="bi bi-plus-lg"></i> Novo
+            </button>
+        </div>
+    </div>
+
+    <!-- Barra de Filtro e Pesquisa Corrigida -->
+    <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 520px;">
+        <select class="form-select form-select-sm rounded-3 shadow-sm" style="min-width: 170px; max-width: 200px;" @bind="categoriaFiltroId">
+            <option value="">Todas Categorias</option>
+            @foreach (var cat in listaCategorias)
+            {
+                <option value="@cat.Id">@cat.Name</option>
+            }
+        </select>
+
+        <div class="input-group input-group-sm shadow-sm flex-grow-1">
+            <span class="input-group-text border-end-0">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="text" class="form-control border-start-0 border-end-0" placeholder="Buscar no quadro..." @bind="termoBusca" @bind:event="oninput" @onkeyup="AoDigitarBusca" />
+            @if (ResultadosFiltrados.Any())
+            {
+                <span class="input-group-text text-muted small border-start-0 border-end-0">
+                    @(indiceResultadoAtual + 1)/@ResultadosFiltrados.Count
+                </span>
+                <button class="btn btn-outline-secondary border-start-0" type="button" @onclick="ResultadoAnterior">
+                    <i class="bi bi-chevron-up"></i>
+                </button>
+                <button class="btn btn-outline-secondary rounded-end-3" type="button" @onclick="ProximoResultado">
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+            }
+        </div>
+    </div>
+
+    <!-- Ações e Utilitários -->
+    <div class="d-flex gap-2 align-items-center">
+        <button class="btn @(snapToGrid ? "btn-dark" : "btn-outline-secondary") btn-sm rounded-3 fw-semibold d-flex align-items-center gap-1" @onclick="AlternarSnapToGrid">
+            <i class="bi bi-grid-3x3"></i>
+            <span>@(snapToGrid ? "Grade: ON" : "Grade: OFF")</span>
+        </button>
+
+        <button class="btn @(modoConectando ? "btn-warning" : "btn-outline-secondary") btn-sm rounded-3 fw-semibold d-flex align-items-center gap-1" 
+                disabled="@(!quadroAtivoId.HasValue || notasNoCanvas.Count < 2)"
+                @onclick="AlternarModoConexao">
+            <i class="bi bi-diagram-2"></i>
+            <span>@(modoConectando ? "Cancelar" : "Conectar")</span>
+        </button>
+
+        <button class="btn btn-primary btn-sm rounded-3 fw-semibold px-3 d-flex align-items-center gap-1" style="background-color: #4f46e5; border: none;" disabled="@(!quadroAtivoId.HasValue)" @onclick="() => exibirModalNotas = true">
+            <i class="bi bi-journal-text"></i> Gerenciar Notas
+        </button>
+
+        <button class="btn btn-outline-secondary btn-sm rounded-3 fw-semibold d-flex align-items-center gap-1" disabled="@(!quadroAtivoId.HasValue || !notasNoCanvas.Any())" @onclick="OrganizarAutoLayout" title="Alinhar cards automaticamente">
+            <i class="bi bi-magic"></i> Organizar
+        </button>
+    </div>
+</div>
+
+<!-- VIEWPORT DO CANVAS -->
+<div id="canvas-viewport" class="canvas-viewport shadow-sm">
+    <div class="canvas-world">
+        <svg id="canvas-svg-layer" class="canvas-svg"></svg>
+
+        @if (carregando)
+        {
+            <div class="d-flex justify-content-center align-items-center h-100">
+                <div class="spinner-border text-primary" role="status"></div>
+            </div>
+        }
+        else
+        {
+            @foreach (var nota in notasNoCanvas)
+            {
+                var corCard = ObterCorNota(nota);
+                var conexaoEstilo = notaOrigemId == nota.NoteId ? "card-connecting" : "";
+                var ehCorrespondente = EhNotaCorrespondente(nota);
+                var opacidade = (string.IsNullOrWhiteSpace(termoBusca) && !categoriaFiltroId.HasValue) || ehCorrespondente ? "1" : "0.2";
+                
+                var ehFocoBusca = ResultadosFiltrados.Count > 0 && indiceResultadoAtual < ResultadosFiltrados.Count && ResultadosFiltrados[indiceResultadoAtual].NoteId == nota.NoteId;
+                var buscaEstilo = ehFocoBusca ? "card-search-focused" : "";
+
+                <div @key="@($"board-{quadroAtivoId}-note-{nota.NoteId}")"
+                     id="card-@nota.NoteId"
+                     class="card canvas-card note-card border-0 p-3 @conexaoEstilo @buscaEstilo"
+                     style="left: @(nota.PositionX)px; top: @(nota.PositionY)px; width: @(nota.Width)px; height: @(nota.Height)px; z-index: @(nota.ZIndex); border-left: 6px solid @corCard !important; background-color: var(--bg-card) !important; opacity: @opacidade;"
+                     @onclick="() => TratarCliqueNota(nota.NoteId)">
+
+                    <!-- Topo: Título editável + Botão Remover do Quadro -->
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <input class="editable-input fw-bold theme-text fs-6 w-100 me-2" value="@nota.Title" @onchange="(e) => AtualizarTitulo(nota, e.Value?.ToString())" />
+                        <button class="card-action-btn flex-shrink-0" @onclick="() => RemoverDoQuadro(nota.NoteId)" title="Remover do quadro">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+
+                    <div class="card-divider my-2"></div>
+
+                    <!-- Conteúdo editável da Nota -->
+                    <textarea class="editable-textarea small theme-text opacity-75 w-100" @onchange="(e) => AtualizarConteudo(nota, e.Value?.ToString())">@nota.Content</textarea>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<!-- Modal Gerenciar Notas Corrigida -->
+@if (exibirModalNotas)
+{
+    <div class="modal fade show d-block" style="background-color: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">Gerenciar Notas no Quadro</h5>
+                    <button type="button" class="btn-close" @onclick="() => exibirModalNotas = false"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        @foreach (var nota in todasNotas)
+                        {
+                            var estaNoCanvas = notasNoCanvas.Any(n => n.NoteId == nota.Id);
+                            var corBorda = ObterCorNotaGeral(nota);
+
+                            <div class="col-md-6">
+                                <div class="modal-note-card p-3 h-100 d-flex flex-column justify-content-between" style="border-left: 6px solid @corBorda;">
+                                    <div>
+                                        <h6 class="fw-bold mb-1">@nota.Title</h6>
+                                        <p class="small text-muted mb-0 text-truncate">@nota.Content</p>
+                                    </div>
+
+                                    <div class="d-flex justify-content-end mt-3">
+                                        @if (estaNoCanvas)
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger rounded-3" @onclick="() => RemoverDoQuadro(nota.Id)">
+                                                <i class="bi bi-trash me-1"></i> Remover
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-sm btn-primary rounded-3" style="background-color: #6366f1; border: none;" @onclick="() => AdicionarAoQuadro(nota)">
+                                                <i class="bi bi-plus-lg me-1"></i> Adicionar
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Modal Criar Quadro -->
+@if (exibirModalNovoQuadro)
+{
+    <div class="modal fade show d-block" style="background-color: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow p-2">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">Criar Novo Quadro</h5>
+                    <button type="button" class="btn-close" @onclick="() => exibirModalNovoQuadro = false"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" class="form-control rounded-3 mb-2" placeholder="Nome do Quadro" @bind="novoQuadroNome" />
+                    <textarea class="form-control rounded-3" rows="2" placeholder="Descrição" @bind="novoQuadroDescricao"></textarea>
+                </div>
+                <div class="modal-footer border-0">
+                    <button class="btn btn-light rounded-3" @onclick="() => exibirModalNovoQuadro = false">Cancelar</button>
+                    <button class="btn btn-primary rounded-3" style="background-color: #6366f1; border: none;" @onclick="CriarNovoQuadro">Criar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<BoardDto> listaQuadros = new();
+    private List<NoteDto> todasNotas = new();
+    private List<CanvasNoteDto> notasNoCanvas = new();
+    private List<BoardNoteConnectionDto> conexoes = new();
+    private List<CategoryDto> listaCategorias = new();
+
+    private int? quadroAtivoId;
+    private bool carregando = true;
+    private bool reanexarJS = false;
+    private bool exibirModalNotas = false;
+    private bool exibirModalNovoQuadro = false;
+    private bool modoConectando = false;
+    private int? notaOrigemId = null;
+
+    private string novoQuadroNome = "";
+    private string novoQuadroDescricao = "";
+
+    private DotNetObjectReference<Quadros>? objRef;
+
+    private bool snapToGrid = false;
+    private string termoBusca = "";
+    private int? categoriaFiltroId;
+    private int indiceResultadoAtual = 0;
+    private List<CanvasNoteDto> ResultadosFiltrados => notasNoCanvas.Where(EhNotaCorrespondente).ToList();
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            var user = authState.User;
+
+            if (!user.Identity?.IsAuthenticated ?? true)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+        }
+
+        try
+        {
+            objRef = DotNetObjectReference.Create(this);
+            await CarregarEstruturaInicial();
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+
+    private async Task CarregarEstruturaInicial()
+    {
+        carregando = true;
+        try
+        {
+            listaCategorias = await Http.GetFromJsonAsync<List<CategoryDto>>("api/categories") ?? new();
+            todasNotas = await Http.GetFromJsonAsync<List<NoteDto>>("api/notes?pageSize=100") ?? new();
+            listaQuadros = await Http.GetFromJsonAsync<List<BoardDto>>("api/boards") ?? new();
+
+            if (!quadroAtivoId.HasValue && listaQuadros.Any())
+            {
+                quadroAtivoId = listaQuadros.First().Id;
+            }
+
+            await BuscarNotasDoQuadroAtivo();
+        }
+        finally
+        {
+            carregando = false;
+        }
+    }
+
+    private async Task BuscarNotasDoQuadroAtivo()
+    {
+        if (!quadroAtivoId.HasValue) return;
+
+        notasNoCanvas = await Http.GetFromJsonAsync<List<CanvasNoteDto>>($"api/boards/{quadroAtivoId.Value}/notes") ?? new();
+        conexoes = await Http.GetFromJsonAsync<List<BoardNoteConnectionDto>>($"api/boards/{quadroAtivoId.Value}/connections") ?? new();
+        reanexarJS = true;
+    }
+
+    private async Task TrocarQuadro(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int id))
+        {
+            carregando = true;
+            notasNoCanvas.Clear();
+            conexoes.Clear();
+            modoConectando = false;
+            notaOrigemId = null;
+            StateHasChanged();
+
+            quadroAtivoId = id;
+            await BuscarNotasDoQuadroAtivo();
+
+            carregando = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RecarregarDadosAtuais()
+    {
+        carregando = true;
+        notasNoCanvas.Clear();
+        conexoes.Clear();
+        StateHasChanged();
+
+        await CarregarEstruturaInicial();
+
+        carregando = false;
+        StateHasChanged();
+    }
+
+    private void AlternarModoConexao()
+    {
+        modoConectando = !modoConectando;
+        notaOrigemId = null;
+    }
+
+    private async Task TratarCliqueNota(int noteId)
+    {
+        if (!modoConectando) return;
+
+        if (!notaOrigemId.HasValue)
+        {
+            notaOrigemId = noteId;
+        }
+        else if (notaOrigemId.Value != noteId)
+        {
+            var dto = new BoardNoteConnectionDto
+            {
+                BoardId = quadroAtivoId!.Value,
+                SourceNoteId = notaOrigemId.Value,
+                TargetNoteId = noteId
+            };
+
+            var response = await Http.PostAsJsonAsync($"api/boards/{quadroAtivoId.Value}/connections", dto);
+            if (response.IsSuccessStatusCode)
+            {
+                conexoes = await Http.GetFromJsonAsync<List<BoardNoteConnectionDto>>($"api/boards/{quadroAtivoId.Value}/connections") ?? new();
+                await JS.InvokeVoidAsync("canvasInterop.setConnections", conexoes);
+            }
+
+            modoConectando = false;
+            notaOrigemId = null;
+        }
+    }
+
+    [JSInvokable]
+    public async Task RemoverConexao(int connectionId)
+    {
+        if (!quadroAtivoId.HasValue) return;
+
+        await Http.DeleteAsync($"api/boards/{quadroAtivoId.Value}/connections/{connectionId}");
+        conexoes.RemoveAll(c => c.Id == connectionId);
+        await JS.InvokeVoidAsync("canvasInterop.setConnections", conexoes);
+    }
+
+    private async Task CriarNovoQuadro()
+    {
+        if (string.IsNullOrWhiteSpace(novoQuadroNome)) return;
+
+        var dto = new CreateBoardDto { Name = novoQuadroNome, Description = novoQuadroDescricao };
+        var response = await Http.PostAsJsonAsync("api/boards", dto);
+
+        if (response.IsSuccessStatusCode)
+        {
+            novoQuadroNome = "";
+            novoQuadroDescricao = "";
+            exibirModalNovoQuadro = false;
+
+            await CarregarEstruturaInicial();
+            quadroAtivoId = listaQuadros.LastOrDefault()?.Id;
+            await BuscarNotasDoQuadroAtivo();
+        }
+    }
+
+    private async Task AdicionarAoQuadro(NoteDto nota)
+    {
+        if (!quadroAtivoId.HasValue) return;
+
+        if (!notasNoCanvas.Any(n => n.NoteId == nota.Id))
+        {
+            await Http.PostAsync($"api/boards/{quadroAtivoId.Value}/notes/{nota.Id}", null);
+            await BuscarNotasDoQuadroAtivo();
+        }
+    }
+
+    private async Task RemoverDoQuadro(int idNota)
+    {
+        if (!quadroAtivoId.HasValue) return;
+
+        notasNoCanvas.RemoveAll(n => n.NoteId == idNota);
+        await Http.DeleteAsync($"api/boards/{quadroAtivoId.Value}/notes/{idNota}");
+        await BuscarNotasDoQuadroAtivo();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("canvasInterop.initCanvas", "canvas-viewport", objRef);
+        }
+
+        if (reanexarJS && !carregando && notasNoCanvas.Any())
+        {
+            reanexarJS = false;
+            await JS.InvokeVoidAsync("canvasInterop.setSnapToGrid", snapToGrid, 20);
+            foreach (var nota in notasNoCanvas)
+            {
+                await JS.InvokeVoidAsync("canvasInterop.initDrag", $"card-{nota.NoteId}", objRef, nota.NoteId);
+            }
+            await JS.InvokeVoidAsync("canvasInterop.setConnections", conexoes);
+        }
+    }
+
+    [JSInvokable]
+    public async Task SalvarPosicaoCard(int idNota, double novoX, double novoY, int zIndex)
+    {
+        if (!quadroAtivoId.HasValue) return;
+
+        var nota = notasNoCanvas.FirstOrDefault(n => n.NoteId == idNota);
+        if (nota != null)
+        {
+            nota.PositionX = novoX;
+            nota.PositionY = novoY;
+            nota.ZIndex = zIndex;
+
+            var dto = new UpdateCanvasNotePositionDto
+            {
+                PositionX = novoX,
+                PositionY = novoY,
+                Width = nota.Width,
+                Height = nota.Height,
+                ZIndex = zIndex
+            };
+
+            await Http.PutAsJsonAsync($"api/boards/{quadroAtivoId.Value}/notes/{idNota}/position", dto);
+        }
+    }
+
+    [JSInvokable]
+    public async Task SalvarTamanhoCard(int idNota, double width, double height)
+    {
+        if (!quadroAtivoId.HasValue) return;
+
+        var nota = notasNoCanvas.FirstOrDefault(n => n.NoteId == idNota);
+        if (nota != null)
+        {
+            nota.Width = width;
+            nota.Height = height;
+
+            var dto = new UpdateCanvasNotePositionDto
+            {
+                PositionX = nota.PositionX,
+                PositionY = nota.PositionY,
+                Width = width,
+                Height = height,
+                ZIndex = nota.ZIndex
+            };
+
+            await Http.PutAsJsonAsync($"api/boards/{quadroAtivoId.Value}/notes/{idNota}/position", dto);
+        }
+    }
+
+    private async Task AtualizarTitulo(CanvasNoteDto nota, string? novoTitulo)
+    {
+        if (string.IsNullOrWhiteSpace(novoTitulo)) return;
+        nota.Title = novoTitulo;
+        await Http.PutAsJsonAsync($"api/notes/{nota.NoteId}", new NoteDto { Id = nota.NoteId, Title = nota.Title, Content = nota.Content, CategoryId = nota.CategoryId, Color = nota.Color });
+    }
+
+    private async Task AtualizarConteudo(CanvasNoteDto nota, string? novoConteudo)
+    {
+        nota.Content = novoConteudo ?? "";
+        await Http.PutAsJsonAsync($"api/notes/{nota.NoteId}", new NoteDto { Id = nota.NoteId, Title = nota.Title, Content = nota.Content, CategoryId = nota.CategoryId, Color = nota.Color });
+    }
+
+    private string ObterCorNota(CanvasNoteDto nota)
+    {
+        if (nota.CategoryId.HasValue)
+        {
+            var cat = listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId.Value);
+            if (cat != null && !string.IsNullOrEmpty(cat.ColorHex)) return cat.ColorHex;
+        }
+        return string.IsNullOrEmpty(nota.Color) ? "#fef08a" : nota.Color;
+    }
+
+    private string ObterCorNotaGeral(NoteDto nota)
+    {
+        if (nota.CategoryId.HasValue)
+        {
+            var cat = listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId.Value);
+            if (cat != null && !string.IsNullOrEmpty(cat.ColorHex)) return cat.ColorHex;
+        }
+        return string.IsNullOrEmpty(nota.Color) ? "#fef08a" : nota.Color;
+    }
+
+    public void Dispose()
+    {
+        objRef?.Dispose();
+    }
+
+    private async Task AlternarSnapToGrid()
+    {
+        snapToGrid = !snapToGrid;
+        await JS.InvokeVoidAsync("canvasInterop.setSnapToGrid", snapToGrid, 20);
+    }
+
+    private bool EhNotaCorrespondente(CanvasNoteDto nota)
+    {
+        bool atendeCategoria = !categoriaFiltroId.HasValue || nota.CategoryId == categoriaFiltroId.Value;
+        
+        if (string.IsNullOrWhiteSpace(termoBusca))
+            return atendeCategoria;
+
+        bool atendeTexto = (nota.Title?.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                           (nota.Content?.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ?? false);
+
+        return atendeCategoria && atendeTexto;
+    }
+
+    private async Task AoDigitarBusca(KeyboardEventArgs e)
+    {
+        indiceResultadoAtual = 0;
+        await CentralizarNotaAtual();
+    }
+
+    private async Task ProximoResultado()
+    {
+        if (!ResultadosFiltrados.Any()) return;
+        indiceResultadoAtual = (indiceResultadoAtual + 1) % ResultadosFiltrados.Count;
+        await CentralizarNotaAtual();
+    }
+
+    private async Task ResultadoAnterior()
+    {
+        if (!ResultadosFiltrados.Any()) return;
+        indiceResultadoAtual = (indiceResultadoAtual - 1 + ResultadosFiltrados.Count) % ResultadosFiltrados.Count;
+        await CentralizarNotaAtual();
+    }
+
+    private async Task CentralizarNotaAtual()
+    {
+        if (ResultadosFiltrados.Any() && indiceResultadoAtual < ResultadosFiltrados.Count)
+        {
+            var notaAlvo = ResultadosFiltrados[indiceResultadoAtual];
+            await JS.InvokeVoidAsync("canvasInterop.focusOnCard", notaAlvo.NoteId);
+        }
+    }
+
+    /* Método Organizar Corrigido para dimensões dinâmicas (evita colisão de cards redimensionados) */
+    private async Task OrganizarAutoLayout()
+    {
+        if (!quadroAtivoId.HasValue || !notasNoCanvas.Any()) return;
+
+        int colunas = 3;
+        double startX = 80;
+        double startY = 80;
+
+        // Determina dinamicamente o maior tamanho de nota no quadro
+        double maxCardWidth = notasNoCanvas.Max(n => n.Width > 0 ? n.Width : 260);
+        double maxCardHeight = notasNoCanvas.Max(n => n.Height > 0 ? n.Height : 180);
+
+        // Adiciona margem de respiro suficiente entre os cards
+        double gapX = maxCardWidth + 40; 
+        double gapY = maxCardHeight + 40; 
+
+        for (int i = 0; i < notasNoCanvas.Count; i++)
+        {
+            var nota = notasNoCanvas[i];
+            int col = i % colunas;
+            int row = i / colunas;
+
+            nota.PositionX = startX + (col * gapX);
+            nota.PositionY = startY + (row * gapY);
+
+            var dto = new UpdateCanvasNotePositionDto
+            {
+                PositionX = nota.PositionX,
+                PositionY = nota.PositionY,
+                Width = nota.Width,
+                Height = nota.Height,
+                ZIndex = nota.ZIndex
+            };
+
+            await Http.PutAsJsonAsync($"api/boards/{quadroAtivoId.Value}/notes/{nota.NoteId}/position", dto);
+        }
+
+        await JS.InvokeVoidAsync("canvasInterop.setConnections", conexoes);
+        if (notasNoCanvas.Count > 0)
+        {
+            await JS.InvokeVoidAsync("canvasInterop.focusOnCard", notasNoCanvas[0].NoteId);
+        }
+
+        StateHasChanged();
+    }
+}

@@ -13,21 +13,40 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Note> Notes { get; set; }
     public DbSet<Category> Categories { get; set; }
+    public DbSet<Board> Boards { get; set; }
+    public DbSet<BoardNote> BoardNotes { get; set; }
+    public DbSet<BoardNoteConnection> BoardNoteConnections { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<Note>(entity =>
-        {
-            entity.HasKey(e => e.Id);
-            entity.Property(e => e.UserId).IsRequired();
-        });
+        builder.Entity<BoardNote>()
+            .HasOne(bn => bn.Board)
+            .WithMany(b => b.BoardNotes)
+            .HasForeignKey(bn => bn.BoardId);
 
-        builder.Entity<Note>()
-            .HasOne(n => n.Category)
-            .WithMany(c => c.Notes)
-            .HasForeignKey(n => n.CategoryId)
-            .OnDelete(DeleteBehavior.SetNull);
+        builder.Entity<BoardNote>()
+            .HasOne(bn => bn.Note)
+            .WithMany(n => n.BoardNotes)
+            .HasForeignKey(bn => bn.NoteId);
+        
+        builder.Entity<BoardNoteConnection>(entity =>
+        {
+        entity.HasOne(c => c.Board)
+              .WithMany()
+              .HasForeignKey(c => c.BoardId)
+              .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasOne(c => c.SourceNote)
+              .WithMany()
+              .HasForeignKey(c => c.SourceNoteId)
+              .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(c => c.TargetNote)
+              .WithMany()
+              .HasForeignKey(c => c.TargetNoteId)
+              .OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

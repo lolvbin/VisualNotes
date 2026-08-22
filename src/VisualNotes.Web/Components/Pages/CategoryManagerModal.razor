@@ -55,25 +55,44 @@
                     }
                     else
                     {
-                        <!-- FLUXO PADRÃO (Criação e Listagem) -->
+                        <!-- FLUXO PADRÃO (Criação/Edição e Listagem) -->
                         <div class="d-flex gap-2 mb-3">
                             <input type="text" 
-                                   @bind="newCategory.Name" 
+                                   @bind="categoryForm.Name" 
                                    placeholder="Nome da categoria..." 
                                    class="form-control border-light-subtle bg-light-subtle rounded-3" />
                             
                             <input type="color" 
-                                   @bind="newCategory.ColorHex" 
+                                   @bind="categoryForm.ColorHex" 
                                    class="form-control form-control-color border-0 rounded-3 cursor-pointer" 
                                    style="width: 45px;"
                                    title="Escolha a cor" />
 
-                            <button @onclick="CreateCategory" 
-                                    disabled="@isLoading"
-                                    class="btn btn-primary fw-semibold rounded-3 px-3" 
-                                    style="background-color: #6366F1; border: none;">
-                                +
-                            </button>
+                            @if (isEditing)
+                            {
+                                <button @onclick="UpdateCategory" 
+                                        disabled="@isLoading"
+                                        class="btn btn-success fw-semibold rounded-3 px-3" 
+                                        title="Salvar alterações">
+                                    ✓
+                                </button>
+                                <button @onclick="CancelEdit" 
+                                        disabled="@isLoading"
+                                        class="btn btn-outline-secondary rounded-3 px-2" 
+                                        title="Cancelar edição">
+                                    ✕
+                                </button>
+                            }
+                            else
+                            {
+                                <button @onclick="CreateCategory" 
+                                        disabled="@isLoading"
+                                        class="btn btn-primary fw-semibold rounded-3 px-3" 
+                                        style="background-color: #6366F1; border: none;"
+                                        title="Criar categoria">
+                                    +
+                                </button>
+                            }
                         </div>
 
                         <!-- Mensagens de Erro -->
@@ -84,7 +103,7 @@
                             </div>
                         }
 
-                        <!-- Lista de Categorias com Botão de Lixeira -->
+                        <!-- Lista de Categorias com Botões de Edição e Lixeira -->
                         <div class="d-flex flex-column gap-2 overflow-auto" style="max-height: 220px;">
                             @if (isLoading && categories.Count == 0)
                             {
@@ -98,17 +117,24 @@
                             {
                                 @foreach (var cat in categories)
                                 {
-                                    <div class="d-flex align-items-center justify-content-between p-2.5 rounded-3 bg-light border border-light-subtle">
+                                    <div class="d-flex align-items-center justify-content-between p-2.5 rounded-3 theme-dropdown border border-light-subtle" style="padding-left: 5px;">
                                         <div class="d-flex align-items-center gap-2">
                                             <span class="rounded-circle shadow-sm" style="width: 14px; height: 14px; background-color: @cat.ColorHex;"></span>
                                             <span class="fw-medium text-dark small">@cat.Name</span>
                                         </div>
 
-                                        <button class="btn btn-sm btn-outline-danger border-0 p-1 rounded-2" 
-                                                @onclick="() => PrepareDelete(cat)"
-                                                title="Excluir categoria">
-                                            🗑️
-                                        </button>
+                                        <div class="d-flex gap-1">
+                                            <button class="btn btn-sm btn-outline-primary border-0 p-1 rounded-2" 
+                                                    @onclick="() => StartEdit(cat)"
+                                                    title="Editar categoria">
+                                                ✏️
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger border-0 p-1 rounded-2" 
+                                                    @onclick="() => PrepareDelete(cat)"
+                                                    title="Excluir categoria">
+                                                🗑️
+                                            </button>
+                                        </div>
                                     </div>
                                 }
                             }
@@ -132,7 +158,10 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private List<CategoryDto> categories = new();
-    private CategoryDto newCategory = new() { ColorHex = "#6366F1" };
+    
+    // Formulário Unificado (Criação e Edição)
+    private CategoryDto categoryForm = new() { ColorHex = "#6366F1" };
+    private bool isEditing = false;
 
     // Controle do Fluxo de Deleção
     private CategoryDto? categoryToDelete;
@@ -148,6 +177,7 @@
         if (IsVisible)
         {
             errorMessage = string.Empty;
+            CancelEdit();
             await LoadCategories();
         }
     }
@@ -169,9 +199,28 @@
         }
     }
 
+    private void StartEdit(CategoryDto category)
+    {
+        isEditing = true;
+        errorMessage = string.Empty;
+        categoryForm = new CategoryDto
+        {
+            Id = category.Id,
+            Name = category.Name,
+            ColorHex = string.IsNullOrWhiteSpace(category.ColorHex) ? "#6366F1" : category.ColorHex
+        };
+    }
+
+    private void CancelEdit()
+    {
+        isEditing = false;
+        errorMessage = string.Empty;
+        categoryForm = new CategoryDto { ColorHex = "#6366F1" };
+    }
+
     private async Task CreateCategory()
     {
-        if (string.IsNullOrWhiteSpace(newCategory.Name))
+        if (string.IsNullOrWhiteSpace(categoryForm.Name))
         {
             errorMessage = "O nome da categoria não pode estar vazio.";
             return;
@@ -182,10 +231,10 @@
 
         try
         {
-            var success = await CategoryService.CreateCategoryAsync(newCategory);
+            var success = await CategoryService.CreateCategoryAsync(categoryForm);
             if (success)
             {
-                newCategory = new() { ColorHex = "#6366F1" };
+                CancelEdit();
                 await LoadCategories();
             }
             else
@@ -203,24 +252,58 @@
         }
     }
 
+    private async Task UpdateCategory()
+    {
+        if (string.IsNullOrWhiteSpace(categoryForm.Name))
+        {
+            errorMessage = "O nome da categoria não pode estar vazio.";
+            return;
+        }
+
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var success = await CategoryService.UpdateCategoryAsync(categoryForm);
+            if (success)
+            {
+                CancelEdit();
+                await LoadCategories();
+            }
+            else
+            {
+                errorMessage = "Não foi possível atualizar a categoria.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Erro ao atualizar a categoria: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
     private async Task PrepareDelete(CategoryDto category)
     {
-    categoryToDelete = category;
-    
-    // 1. Pergunta ao backend quantas notas usam esta categoria
-    notesAffectedCount = await CategoryService.GetCategoryUsageAsync(category.Id);
+        categoryToDelete = category;
+        
+        // 1. Pergunta ao backend quantas notas usam esta categoria
+        notesAffectedCount = await CategoryService.GetCategoryUsageAsync(category.Id);
 
-    // 2. Se não afeta nenhuma nota, deleta direto
-    if (notesAffectedCount == 0)
-    {
-        await ConfirmDelete();
+        // 2. Se não afeta nenhuma nota, deleta direto
+        if (notesAffectedCount == 0)
+        {
+            await ConfirmDelete();
+        }
+        else
+        {
+            // 3. Se afeta notas, exibe o painel de confirmação no modal
+            showDeleteConfirmation = true;
+        }
     }
-    else
-    {
-        // 3. Se afeta notas, exibe o painel de confirmação no modal
-        showDeleteConfirmation = true;
-    }
-}
 
     private async Task ConfirmDelete()
     {
@@ -231,15 +314,12 @@
 
         try
         {
-            // 1. Envia a solicitação de exclusão com (ou sem) remanejamento
+            // Envia a solicitação de exclusão com (ou sem) remanejamento
             var success = await CategoryService.DeleteCategoryAsync(categoryToDelete.Id, reassignCategoryId);
 
             if (success)
             {
-                // 2. Reseta o estado do fluxo de exclusão
                 ResetDeleteState();
-
-                // 3. Recarrega a lista de categorias atualizada no modal
                 await LoadCategories();
             }
             else
@@ -257,7 +337,6 @@
         }
     }
 
-    // Método auxiliar para limpar o estado de exclusão e fechar a confirmação
     private void ResetDeleteState()
     {
         categoryToDelete = null;
@@ -268,6 +347,8 @@
 
     private async Task CloseModal()
     {
+        CancelEdit();
+        ResetDeleteState();
         await OnClose.InvokeAsync();
     }
 }

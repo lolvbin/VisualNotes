@@ -14,4 +14,11 @@ public class NoteDto
     public bool IsDeleted { get; set; } = false;
     public DateTime? DeletedAt { get; set; }
     public bool IsFavorite { get; set; }
+
+    // Modo canvas
+    public double PositionX { get; set; } = 100;
+    public double PositionY { get; set; } = 100;
+    public double Width { get; set; } = 260;
+    public double Height { get; set; } = 200;
+    public int ZIndex { get; set; } = 1;
 }

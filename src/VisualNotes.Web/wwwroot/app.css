@@ -42,42 +42,115 @@ h1:focus {
     color: white;
 }
 
-    .blazor-error-boundary::after {
-        content: "An error has occurred."
-    }
+.blazor-error-boundary::after {
+    content: "An error has occurred."
+}
 
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
+
+/* ========================================================= */
+/* REPAGINADA NO DESIGN E DARK MODE                          */
+/* ========================================================= */
+
+:root {
+    --bg-app: #fffcd8;
+    --bg-header: #ffffff;
+    --bg-card: #ffffff;
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --border-color: #e2e8f0;
+    --btn-hover: #EDF2F7;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
+body.dark-mode {
+    --bg-app: #0f172a;
+    --bg-header: #1e293b;
+    --bg-card: #1e293b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --border-color: #334155;
+    --btn-hover: #334155;
 }
 
-/* Repaginada no Design */
-
-/* Tonalidade global do aplicativo */
 body {
-    background-color: #F8F9FC !important;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    color: #2D3748;
+    background-color: var(--bg-app) !important;
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Limitador de largura para centralizar em telas ultrawide */
-.max-w-7xl {
-    max-width: 1280px;
-    margin: 0 auto;
+/* Estrutura Principal */
+.app-wrapper {
+    background-color: var(--bg-app);
 }
 
-/* Navbar estilo SaaS Moderno */
-.topbar {
-    background-color: #ffffff;
-    border-bottom: 1px solid #E2E8F0;
+.header-saas {
+    background-color: var(--bg-header);
+    border-color: var(--border-color) !important;
+}
+
+.theme-text {
+    color: var(--text-primary) !important;
+}
+
+/* Mantém as cores dinâmicas para listas, menus e modais */
+.list-group-item {
+    background-color: var(--bg-card) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-primary) !important;
+}
+
+/* Cards das notas: removemos o !important do background para a cor original da nota voltar */
+.card-saas {
+    border-color: var(--border-color) !important;
+}
+
+/* Força os textos de dentro dos cards das notas a serem sempre escuros, garantindo a leitura no fundo colorido */
+.card-saas,
+.card-saas h5,
+.card-saas p,
+.card-saas .text-muted,
+.card-saas .text-dark {
+    color: #1e293b !important; 
+}
+
+/* Truque de mestre: no Modo Escuro, reduzimos um pouco o brilho das notas pastel para não agredir os olhos */
+body.dark-mode .card-saas {
+    filter: brightness(0.85) contrast(1.1);
+}
+
+/* Modal e Dropdowns no Dark Mode */
+.theme-dropdown {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color) !important;
+}
+.theme-dropdown .dropdown-item {
+    color: var(--text-primary);
+}
+.theme-dropdown .dropdown-item:hover {
+    background-color: var(--btn-hover);
+    color: var(--text-primary);
+}
+.theme-dropdown .dropdown-divider {
+    border-top-color: var(--border-color);
+}
+
+/* Correção: Campos de Formulário no Dark Mode */
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+body.dark-mode .form-control::placeholder {
+    color: var(--text-secondary);
+}
+body.dark-mode .form-control:focus,
+body.dark-mode .form-select:focus {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
 }
 
 /* Links de Navegação com Pill Effect */
@@ -89,14 +162,14 @@ body {
     border-radius: 20px;
     font-size: 0.9rem;
     font-weight: 500;
-    color: #4A5568;
+    color: var(--text-secondary);
     text-decoration: none;
     transition: all 0.2s ease-in-out;
 }
 
 .nav-btn:hover {
-    background-color: #EDF2F7;
-    color: #1A202C;
+    background-color: var(--btn-hover);
+    color: var(--text-primary);
 }
 
 .nav-btn.active {
@@ -105,10 +178,18 @@ body {
     font-weight: 600;
 }
 
-/* Avatar do Usuário */
+/* Botão do Usuário */
+.user-btn {
+    background-color: var(--bg-card);
+    border-color: var(--border-color) !important;
+}
+.user-btn:hover {
+    background-color: var(--btn-hover);
+}
+
 .avatar-circle {
-    width: 38px;
-    height: 38px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background-color: #EEF2FF;
     color: #4F46E5;
@@ -120,22 +201,393 @@ body {
     border: 1px solid #E0E7FF;
 }
 
-/* Customização dos Cards do Novo Layout */
+/* Efeitos Específicos para os Cards */
 .card-saas {
-    border: 1px solid #EDF2F7;
-    border-radius: 16px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.row .card-saas {
+    min-height: 180px;
+}
+
+.row .card-saas:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10) !important;
+}
+
+body.dark-mode .row .card-saas:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(255, 255, 255, 0.10) !important;
+}
+
+.row .card-saas p {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Correção do Modal no Dark Mode */
+body.dark-mode .modal-content {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+body.dark-mode .modal-header,
+body.dark-mode .modal-footer {
+    border-color: var(--border-color);
+}
+
+body.dark-mode .modal-header .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* Garante texto legível nos inputs e textareas do modal e formulários */
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: var(--bg-app) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+/* Força os títulos das páginas/seções (como "Notas Fixadas") a acompanharem o tema */
+body.dark-mode h1, 
+body.dark-mode h2, 
+body.dark-mode h3, 
+body.dark-mode h4, 
+body.dark-mode h5, 
+body.dark-mode h6 {
+    color: var(--text-primary) !important;
+}
+
+/* Subtítulo ("Capture suas ideias...") no Modo Escuro */
+body.dark-mode .text-muted,
+body.dark-mode p.lead,
+body.dark-mode .small.text-muted {
+    color: var(--text-secondary) !important;
+}
+
+/* Lupa de busca e paginação no Modo Escuro */
+body.dark-mode .input-group-text {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+body.dark-mode .pagination .page-link,
+body.dark-mode .page-item.disabled .page-link {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+/* Card SaaS com Borda Lateral Colorida */
+.card-saas {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-left-width: 6px !important; /* Faixa de cor da nota */
+    border-radius: 12px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card-saas:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
 }
 
-/* Cores Pastel das Notas idênticas ao Mockup */
-.note-bg-yellow { background-color: #fff692; }
-.note-bg-green  { background-color: #93ffcc; }
-.note-bg-blue   { background-color: #95d5ff; }
-.note-bg-purple { background-color: #c48dff; }
-.note-bg-pink   { background-color: #ff838b; }
+/* Divisores internos sutis */
+.card-saas .card-divider {
+    border-top: 1px solid var(--border-color);
+    margin: 12px 0;
+}
+
+/* Botões de ação no topo do card */
+.card-action-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+}
+
+.card-action-btn:hover {
+    background-color: var(--btn-hover);
+    color: var(--text-primary);
+}
+
+.card-action-btn.active-pin {
+    background-color: #ffedd5;
+    border-color: #fed7aa;
+    color: #ea580c;
+}
+
+/* Mapeamento das cores para a borda lateral */
+.note-border-orange { border-left-color: #ea580c !important; }
+.note-border-yellow { border-left-color: #eab308 !important; }
+.note-border-green  { border-left-color: #22c55e !important; }
+.note-border-blue   { border-left-color: #3b82f6 !important; }
+.note-border-purple { border-left-color: #a855f7 !important; }
+
+/* Tag de Categoria estilo Pill */
+.category-badge {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background-color: #ffedd5;
+    color: #ea580c;
+}
+
+body.dark-mode .category-badge {
+    background-color: #431407;
+    color: #ffedd5;
+}
+
+/* Botões de Ação com Ícones Minimalistas */
+.card-action-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.825rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.card-action-btn:hover {
+    background-color: var(--btn-hover);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+/* Destaque para Fixado e Favoritado */
+.card-action-btn.active-pin {
+    background-color: #ffedd5;
+    border-color: #fed7aa;
+    color: #ea580c;
+}
+
+.card-action-btn.active-fav {
+    background-color: #fef9c3;
+    border-color: #fde047;
+    color: #ca8a04;
+}
+
+body.dark-mode .card-action-btn.active-pin {
+    background-color: #431407;
+    border-color: #7c2d12;
+    color: #fdba74;
+}
+
+body.dark-mode .card-action-btn.active-fav {
+    background-color: #422006;
+    border-color: #713f12;
+    color: #fde047;
+}
+
+/* asdfsasdfasdfasdfasdfasdfasdf
+
+
+
+/* Botões de Ação com Ícones Minimalistas */
+.card-action-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.825rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.card-action-btn:hover {
+    background-color: var(--btn-hover);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+/* Destaque para Fixado e Favoritado */
+.card-action-btn.active-pin {
+    background-color: #ffedd5;
+    border-color: #fed7aa;
+    color: #ea580c;
+}
+
+.card-action-btn.active-fav {
+    background-color: #fef9c3;
+    border-color: #fde047;
+    color: #ca8a04;
+}
+
+body.dark-mode .card-action-btn.active-pin {
+    background-color: #431407;
+    border-color: #7c2d12;
+    color: #fdba74;
+}
+
+body.dark-mode .card-action-btn.active-fav {
+    background-color: #422006;
+    border-color: #713f12;
+    color: #fde047;
+}
+
+/* --- CARDS GENÉRICOS (Criar Nota, Filtros, Modais) --- */
+.card-saas {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 16px !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* --- CARDS DE NOTA (Com Borda Lateral Colorida) --- */
+.note-card {
+    border-left-width: 6px !important;
+}
+
+.note-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* --- MODO ESCURO: VARIÁVEIS E TEXTOS --- */
+body.dark-mode {
+    --bg-app: #0f172a;
+    --bg-card: #1e293b;
+    --border-color: #334155;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --btn-hover: #334155;
+}
+
+/* Força os textos a ficarem claros no Dark Mode */
+body.dark-mode .card-saas,
+body.dark-mode .card-saas h6,
+body.dark-mode .card-saas p,
+body.dark-mode .card-saas span,
+body.dark-mode .theme-text,
+body.dark-mode .text-dark {
+    color: var(--text-primary) !important;
+}
+
+body.dark-mode .text-muted {
+    color: var(--text-secondary) !important;
+}
+
+body.dark-mode .card-divider {
+    border-top: 1px solid var(--border-color) !important;
+}
+
+/* Ajuste nos inputs e selects no Modo Escuro */
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+}
+
+body.dark-mode .form-control::placeholder {
+    color: #64748b !important;
+}
+
+/* Campos editáveis do Canvas */
+.editable-input,
+.editable-textarea {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    resize: none !important;
+    box-shadow: none !important;
+}
+
+.editable-input:focus,
+.editable-textarea:focus {
+    background: rgba(0, 0, 0, 0.03) !important;
+    border-radius: 4px;
+}
+
+body.dark-mode .editable-input:focus,
+body.dark-mode .editable-textarea:focus {
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Badge de Categoria Adaptativa */
+.category-badge {
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: var(--bg-app) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color);
+}
+
+body.dark-mode .category-badge {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+}
+
+/* Banner de Aviso Compacto da Lixeira */
+.trash-info-banner {
+    background-color: rgba(245, 158, 11, 0.1) !important;
+    border: 1px solid rgba(245, 158, 11, 0.3) !important;
+    color: #b45309 !important;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 0.85rem;
+}
+
+body.dark-mode .trash-info-banner {
+    background-color: rgba(245, 158, 11, 0.15) !important;
+    border-color: rgba(245, 158, 11, 0.3) !important;
+    color: #fde047 !important;
+}
+
+/* Botão Restaurar Adaptativo */
+.btn-restore {
+    background-color: var(--bg-app) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-primary) !important;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.btn-restore:hover {
+    background-color: #3b82f6 !important;
+    color: #ffffff !important;
+    border-color: #3b82f6 !important;
+}
+
+/* Container e Card de Autenticação */
+.auth-container {
+    min-height: calc(100vh - 180px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+}

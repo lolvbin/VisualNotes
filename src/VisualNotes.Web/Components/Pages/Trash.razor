@@ -10,87 +10,81 @@
 
 <PageTitle>Lixeira - Visual Notes</PageTitle>
 
-<!-- Mensagem de Cabeçalho -->
+<!-- Topo + Banner de Aviso Compacto -->
 <div class="mb-4">
-    <h2 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
-        <span class="text-danger">🗑️</span> Lixeira
-    </h2>
-    <p class="text-muted mb-0">Notas excluídas recentemente</p>
-</div>
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <h4 class="fw-bold theme-text mb-1">🗑️ Lixeira</h4>
+            <p class="text-muted small mb-0">Notas excluídas recentemente</p>
+        </div>
+    </div>
 
-<!-- Banner de Aviso (Alerta Rosa/Vermelho Suave) -->
-<div class="p-3 mb-4 rounded-3 d-flex align-items-center gap-3" style="background-color: #FEF2F2; border: 1px solid #FEE2E2; color: #991B1B;">
-    <span class="fs-5">🗑️</span>
-    <span class="small fw-medium">As notas ficam na lixeira por 30 dias antes de serem excluídas permanentemente.</span>
-</div>
-
-<!-- Campo de Pesquisa na Lixeira -->
-<div class="mb-4 mx-auto" style="max-width: 500px;">
-    <div class="input-group">
-        <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3">🔍</span>
-        <input @bind="termoBusca" @bind:after="BuscarNotas" @bind:event="oninput" class="form-control border-start-0 rounded-end-pill py-2" placeholder="Pesquisar na lixeira..." />
+    <!-- Banner Compacto e Discreto -->
+    <div class="trash-info-banner d-inline-flex align-items-center gap-2 shadow-sm">
+        <i class="bi bi-info-circle-fill fs-6"></i>
+        <span>As notas ficam na lixeira por 30 dias antes de serem excluídas permanentemente.</span>
     </div>
 </div>
 
-@if (!string.IsNullOrEmpty(statusMensagem))
-{
-    <div class="alert alert-info mb-4 py-2 border-0 rounded-3 text-center fs-6">
-        @statusMensagem
+<!-- Campo de Busca Estilo Principal -->
+<div class="mb-4">
+    <div class="col-12 col-md-4">
+        <div class="input-group">
+            <input type="text" 
+                   class="form-control rounded-pill py-2 px-3 small shadow-sm" 
+                   placeholder="🔍 Pesquisar na lixeira..." 
+                   @bind="termoBusca" 
+                   @bind:after="BuscarLixeira"
+                   @bind:event="oninput" />
+        </div>
     </div>
-}
+</div>
 
-<!-- Lista de Notas da Lixeira (Layout Horizontal) -->
+<!-- Lista de Notas Excluídas -->
 @if (listaDeNotas == null)
 {
-    <p class="text-center text-muted py-5">Carregando notas da lixeira...</p>
+    <p class="text-center text-muted py-4">Carregando lixeira...</p>
 }
 else if (!listaDeNotas.Any())
 {
-    <div class="text-center py-5 bg-white rounded-4 card-saas p-5">
+    <div class="text-center py-5 card-saas border-0 shadow-sm rounded-4">
         <span class="fs-1">✨</span>
-        <p class="text-muted fs-5 mt-2 mb-0">A lixeira está completamente vazia!</p>
+        <p class="text-muted small mb-0 mt-2">Sua lixeira está vazia.</p>
     </div>
 }
 else
 {
-    <div class="d-flex flex-column gap-3 mb-4">
+    <div class="d-flex flex-column gap-3">
         @foreach (var nota in listaDeNotas)
         {
-            <div class="card card-saas border-0 bg-white p-3 rounded-4">
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                    
-                    <!-- Lado Esquerdo: Bloco de Cor + Título e Conteúdo -->
-                    <div class="d-flex align-items-center gap-3 flex-grow-1">
-                        <!-- Quadrado colorido miniatura representativo da cor da nota -->
-                        <div class="rounded-3 flex-shrink-0" style="width: 48px; height: 48px; background-color: @ObterCorFundoNota(nota);"></div>
-                        
-                        <div>
-                            <h6 class="fw-bold text-dark mb-1">@nota.Title</h6>
-                            <p class="text-muted small mb-0 text-truncate" style="max-width: 450px;">@nota.Content</p>
-                        </div>
-                    </div>
+            <div class="card card-saas note-card border-0 p-3 shadow-sm rounded-4 d-flex flex-row align-items-center justify-content-between"
+                 style="border-left: 6px solid @ObterCorFundoNota(nota) !important; background-color: var(--bg-card) !important;">
+                
+                <!-- Informações da Nota -->
+                <div class="me-3 text-truncate" style="max-width: 65%;">
+                    <h6 class="fw-bold theme-text mb-1 text-truncate">@nota.Title</h6>
+                    <p class="theme-text opacity-75 small mb-0 text-truncate">@nota.Content</p>
+                </div>
 
-                    <!-- Lado Direito: Metadata e Ações -->
-                    <div class="d-flex align-items-center justify-content-between justify-content-md-end gap-4">
-                        <div class="text-md-end">
-                            <span class="d-block text-muted opacity-75" style="font-size: 0.75rem;">Excluída em</span>
-                            <span class="fw-semibold text-dark small">
-                                @(nota.DeletedAt?.ToString("dd/MM/yyyy HH:mm") ?? nota.CreatedAt.ToString("dd/MM/yyyy HH:mm"))
-                            </span>
-                        </div>
-                    </div>
+                <!-- Ações e Data -->
+                <div class="d-flex align-items-center gap-3 flex-shrink-0">
+                    <span class="small text-muted d-none d-md-inline" style="font-size: 0.90rem;">
+                        Excluída em: @nota.DeletedAt?.ToString("dd/MM/yyyy HH:mm")
+                    </span>
 
-                    <div class="d-flex align-items-center gap-2">
-                    <!-- Botão com hover corrigido -->
-                    <button class="btn btn-sm btn-light border border-secondary-subtle rounded-pill px-3 fw-bold text-dark shadow-sm" @onclick="() => RestaurarNota(nota.Id)">
-                        🔄 Restaurar
-                    </button>
-                    <button class="btn btn-sm btn-danger rounded-3 px-3 p-2 d-flex align-items-center justify-content-center shadow-sm" @onclick="() => DeletarPermanentemente(nota.Id)" title="Excluir permanentemente">
-                        🗑️
-                    </button>
-                        </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-restore d-flex align-items-center gap-1 px-3 py-1 rounded-3" 
+                                @onclick="() => RestaurarNota(nota.Id)" title="Restaurar nota">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                            <span>Restaurar</span>
+                        </button>
+
+                        <button class="card-action-btn" @onclick="() => DeletarPermanentemente(nota.Id)" title="Excluir permanentemente">
+                            <i class="bi bi-trash3 text-danger"></i>
+                        </button>
                     </div>
                 </div>
+            </div>
         }
     </div>
 }
@@ -187,4 +181,9 @@ else
         _        => "#fff692"
     };
 }
+
+    private async Task BuscarLixeira()
+    {
+        await CarregarLixeira();
+    }
 }

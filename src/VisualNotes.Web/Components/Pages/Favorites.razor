@@ -1,14 +1,16 @@
 @page "/favorites"
 @rendermode InteractiveServer
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
 @inject CategoryService CategoryService
 @inject HttpClient Http
 @inject IJSRuntime JS
 
 @using VisualNotes.Web.Services
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Authorization
 
-<PageTitle>Favoritos - Visual Notes</PageTitle>
+<PageTitle>Visual Notes</PageTitle>
 
 <!-- Mensagem de Cabeçalho -->
 <div class="mb-4">
@@ -31,33 +33,50 @@ else if (!listaFavoritas.Any())
 }
 else
 {
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4">
-        @foreach (var nota in listaFavoritas)
-        {
-            <div class="col">
-                <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between" style="background-color: @ObterCorFundoNota(nota);">
-                    <div>
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 class="fw-bold text-dark mb-0 text-truncate" style="max-width: 80%;">@nota.Title</h6>
-                            <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => RemoverFavorito(nota.Id)" title="Remover dos favoritos">
-                                ⭐
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3">
+    @foreach (var nota in listaFavoritas)
+    {
+        <div class="col">
+            <div class="card card-saas note-card border-0 p-3 h-100 d-flex flex-column justify-content-between shadow-sm rounded-4" 
+                 style="border-left: 6px solid @ObterCorFundoNota(nota) !important; background-color: var(--bg-card) !important;">
+                
+                <div>
+                    <!-- Topo: Título + Apenas botão de Desfavoritar -->
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h6 class="fw-bold theme-text mb-0 text-truncate pe-2">
+                            @nota.Title
+                        </h6>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                            <button class="card-action-btn active-fav" @onclick="() => RemoverFavorito(nota.Id)" title="Remover dos favoritos">
+                                <i class="bi bi-star-fill"></i>
                             </button>
                         </div>
-                        <p class="text-dark opacity-75 small mb-3" style="white-space: pre-wrap; min-height: 48px;">@nota.Content</p>
                     </div>
-                    
-                    <div class="d-flex justify-content-between align-items-center pt-2 border-top border-dark border-opacity-10">
-                        <span class="text-muted opacity-75 fw-medium" style="font-size: 0.75rem;">
-                            @nota.CreatedAt.ToString("dd/MM/yyyy")
+
+                    <div class="card-divider my-2"></div>
+
+                    <!-- Conteúdo da Nota -->
+                    <p class="theme-text opacity-75 small mb-0" style="white-space: pre-wrap; min-height: 44px;">
+                        @nota.Content
+                    </p>
+                </div>
+
+                <!-- Rodapé: Data + Badge Categoria -->
+                <div>
+                    <div class="card-divider my-2"></div>
+                    <div class="d-flex justify-content-between align-items-center pt-1">
+                        <span class="small text-muted d-flex align-items-center gap-1" style="font-size: 0.75rem;">
+                            <i class="bi bi-calendar3"></i> @nota.CreatedAt.ToString("dd/MM/yyyy")
                         </span>
-                        <span class="badge bg-white text-dark opacity-75 rounded-pill px-2 py-1 text-uppercase fw-bold" style="font-size: 0.6rem;">
-                            @nota.Category
+                        <span class="category-badge" style="border-color: @ObterCorFundoNota(nota) !important;">
+                            @(listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId)?.Name ?? "Geral")
                         </span>
                     </div>
                 </div>
             </div>
-        }
-    </div>
+        </div>
+    }
+</div>
 }
 
 @code {

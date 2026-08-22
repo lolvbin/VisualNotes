@@ -76,7 +76,12 @@ public class NotesController : ControllerBase
             DeletedAt = n.DeletedAt,
             IsPinned = n.IsPinned,
             IsDeleted = n.IsDeleted,
-            IsFavorite = n.IsFavorite
+            IsFavorite = n.IsFavorite,
+            PositionX = n.PositionX,
+            PositionY = n.PositionY,
+            Width = n.Width,
+            Height = n.Height,
+            ZIndex = n.ZIndex,
         })
         .ToListAsync();
 
@@ -104,7 +109,12 @@ public async Task<ActionResult<IEnumerable<NoteDto>>> GetPinnedNotes()
             DeletedAt = n.DeletedAt,
             IsPinned = n.IsPinned,
             IsDeleted = n.IsDeleted,
-            IsFavorite = n.IsFavorite
+            IsFavorite = n.IsFavorite,
+            PositionX = n.PositionX,
+PositionY = n.PositionY,
+Width = n.Width,
+Height = n.Height,
+ZIndex = n.ZIndex,
         })
         .ToListAsync();
 
@@ -124,7 +134,12 @@ public async Task<ActionResult<IEnumerable<NoteDto>>> GetPinnedNotes()
             CategoryId = dto.CategoryId,
             Color = dto.Color,
             CreatedAt = DateTime.Now,
-            UserId = userId 
+            UserId = userId,
+            PositionX = dto.PositionX,
+            PositionY = dto.PositionY,
+            Width = dto.Width,
+            Height = dto.Height,
+            ZIndex = dto.ZIndex
         };
 
         _context.Notes.Add(entity);
@@ -209,7 +224,12 @@ public async Task<ActionResult<IEnumerable<NoteDto>>> GetTrashNotes(
             IsPinned = n.IsPinned,
             IsDeleted = n.IsDeleted,
             DeletedAt = n.DeletedAt,
-            IsFavorite = n.IsFavorite
+            IsFavorite = n.IsFavorite,
+            PositionX = n.PositionX,
+PositionY = n.PositionY,
+Width = n.Width,
+Height = n.Height,
+ZIndex = n.ZIndex,
         })
         .ToListAsync();
 
@@ -303,10 +323,34 @@ public async Task<ActionResult<IEnumerable<NoteDto>>> GetFavoriteNotes()
             CreatedAt = n.CreatedAt,
             IsPinned = n.IsPinned,
             IsFavorite = n.IsFavorite,
-            IsDeleted = n.IsDeleted
+            IsDeleted = n.IsDeleted,
+            PositionX = n.PositionX,
+PositionY = n.PositionY,
+Width = n.Width,
+Height = n.Height,
+ZIndex = n.ZIndex,
         })
         .ToListAsync();
 
     return Ok(notes);
+}
+
+//MEtodo do modo canvas para atualizar a posição da nota
+[HttpPut("{id}/position")]
+public async Task<IActionResult> UpdatePosition(int id, [FromBody] UpdateNotePositionDto dto)
+{
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var note = await _context.Notes.FirstOrDefaultAsync(n => n.Id == id && n.UserId == userId);
+
+    if (note == null) return NotFound();
+
+    note.PositionX = dto.PositionX;
+    note.PositionY = dto.PositionY;
+    note.Width = dto.Width;
+    note.Height = dto.Height;
+    note.ZIndex = dto.ZIndex;
+
+    await _context.SaveChangesAsync();
+    return NoContent();
 }
 }

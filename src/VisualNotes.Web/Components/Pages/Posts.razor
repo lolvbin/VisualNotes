@@ -12,7 +12,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using VisualNotes.Web.Services
 
-<PageTitle>Início - Visual Notes</PageTitle>
+<PageTitle>Visual Notes</PageTitle>
 
 <!-- Boas-vindas -->
 <div class="mb-4">
@@ -21,7 +21,7 @@
 </div>
 
 <!-- Card: Criar Nova Nota -->
-<div class="card card-saas border-0 bg-white p-4 mb-5">
+<div class="card card-saas border-0 bg-white p-4 mb-5 shadow-sm rounded-4">
     <h6 class="fw-bold text-dark mb-3">Criar nova nota</h6>
     
     <div class="mb-3">
@@ -33,13 +33,31 @@
     </div>
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3 flex-wrap">
-            <button type="button" @onclick="() => isCategoryModalOpen = true" class="btn btn-link text-decoration-none p-0 fw-semibold small" style="color: #6366F1;">
-                ⚙️ Gerenciar Categorias
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" @onclick="() => isCategoryModalOpen = true" class="btn btn-link text-decoration-none p-0 fw-semibold small me-2" style="color: #6366F1;">
+                ⚙️ Gerenciar
             </button>
 
-            <select @bind="categoriaSelecionadaId" class="form-select border-light-subtle bg-light-subtle w-auto rounded-3">
-            <option value="">Sem categoria</option>
+            <!-- Indicador de Cor -->
+            @if (categoriaSelecionadaId.HasValue)
+            {
+                var catSel = listaCategorias.FirstOrDefault(c => c.Id == categoriaSelecionadaId.Value);
+                if (catSel != null && !string.IsNullOrEmpty(catSel.ColorHex))
+                {
+                    <span class="rounded-circle d-inline-block border shadow-sm ms-1" 
+                          style="width: 20px; height: 20px; background-color: @catSel.ColorHex;" 
+                          title="Cor da Categoria"></span>
+                }
+            }
+            else
+            {
+                <span class="rounded-circle d-inline-block border bg-secondary opacity-25 ms-1" 
+                      style="width: 20px; height: 20px;"></span>
+            }
+
+            <!-- Select de Categorias -->
+            <select class="form-select form-select-sm rounded-3 border-light-subtle w-auto" @bind="categoriaSelecionadaId">
+                <option value="">Sem categoria</option>
                 @foreach (var cat in listaCategorias)
                 {
                     <option value="@cat.Id">@cat.Name</option>
@@ -51,54 +69,60 @@
             💾 Salvar nota
         </button>
     </div>
-
-    @if (!string.IsNullOrEmpty(statusMensagem))
-    {
-        <div class="alert alert-info mt-3 mb-0 py-2 border-0 rounded-3 text-center fs-6">
-            @statusMensagem
-        </div>
-    }
 </div>
 
 <!-- SEÇÃO 1: NOTAS FIXADAS -->
 @if (listaNotasFixadas != null && listaNotasFixadas.Any())
 {
     <div class="mb-5">
-        <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+        <h6 class="fw-bold theme-text mb-3 d-flex align-items-center gap-2">
             <span>📌</span> Notas fixadas
         </h6>
 
-        <div class="row g-3">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
             @foreach (var nota in listaNotasFixadas)
             {
-                <div class="col-12 col-md-4">
-                    <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between" style="background-color: @ObterCorFundoNota(nota);">
+                <div class="col">
+                    <div class="card card-saas note-card border-0 p-3 h-100 d-flex flex-column justify-content-between shadow-sm rounded-4" 
+                         style="border-left: 6px solid @ObterCorFundoNota(nota) !important; background-color: var(--bg-card) !important;">
+                        
                         <div>
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h6 class="fw-bold text-dark mb-0 cursor-pointer" @onclick="() => AbrirModalEdicao(nota)">@nota.Title</h6>
-                                <div class="d-flex gap-1">
-                                    <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => ToggleFavorite(nota.Id)" title="Favoritar">
-                                        <span style="filter: @(nota.IsFavorite ? "none" : "grayscale(100%) opacity(0.4)")">⭐</span>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <h6 class="fw-bold theme-text mb-0 text-truncate cursor-pointer pe-2" @onclick="() => AbrirModalEdicao(nota)">
+                                    @nota.Title
+                                </h6>
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    <button class="card-action-btn @(nota.IsFavorite ? "active-fav" : "")" @onclick="() => ToggleFavorite(nota.Id)" title="Favoritar">
+                                        <i class="bi @(nota.IsFavorite ? "bi-star-fill" : "bi-star")"></i>
                                     </button>
-                                    <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => TogglePin(nota.Id)" title="Desfixar">
-                                        📌
+                                    <button class="card-action-btn active-pin" @onclick="() => TogglePin(nota.Id)" title="Desfixar">
+                                        <i class="bi bi-pin-angle-fill"></i>
+                                    </button>
+                                    <button class="card-action-btn" @onclick="() => AbrirModalEdicao(nota)" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="card-action-btn" @onclick="() => DeletarNota(nota.Id)" title="Lixeira">
+                                        <i class="bi bi-trash3"></i>
                                     </button>
                                 </div>
                             </div>
-                            <p class="text-dark opacity-75 small mb-3 cursor-pointer" style="white-space: pre-wrap;" @onclick="() => AbrirModalEdicao(nota)">@nota.Content</p>
+
+                            <div class="card-divider my-2"></div>
+
+                            <p class="theme-text opacity-75 small mb-0 cursor-pointer" style="white-space: pre-wrap; min-height: 44px;" @onclick="() => AbrirModalEdicao(nota)">
+                                @nota.Content
+                            </p>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-dark border-opacity-10">
-                            <span class="text-muted opacity-75 fw-medium" style="font-size: 0.75rem;">
-                                @nota.CreatedAt.ToString("dd/MM/yyyy")
-                            </span>
-                            <div class="d-flex gap-1">
-                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => AbrirModalEdicao(nota)" title="Editar nota">
-                                    ✏️
-                                </button>
-                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => DeletarNota(nota.Id)" title="Lixeira">
-                                    🗑️
-                                </button>
+                        <div>
+                            <div class="card-divider my-2"></div>
+                            <div class="d-flex justify-content-between align-items-center pt-1">
+                                <span class="small text-muted d-flex align-items-center gap-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-calendar3"></i> @nota.CreatedAt.ToString("dd/MM/yyyy")
+                                </span>
+                                <span class="category-badge" style="border-color: @ObterCorFundoNota(nota); color: var(--text-primary);">
+                                    @(listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId)?.Name ?? "Geral")
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -111,7 +135,7 @@
 <!-- SEÇÃO 2: NOTAS RECENTES -->
 <div class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+        <h6 class="fw-bold theme-text mb-0 d-flex align-items-center gap-2">
             <span>🕒</span> Notas recentes
         </h6>
     </div>
@@ -122,44 +146,57 @@
     }
     else if (!listaNotasRecentes.Any())
     {
-        <div class="text-center py-4 bg-white rounded-4 p-4 card-saas border-0">
+        <div class="text-center py-4 rounded-4 p-4 card-saas border-0 shadow-sm">
             <span class="fs-2">📝</span>
             <p class="text-muted small mb-0 mt-1">Nenhuma nota recente por aqui.</p>
         </div>
     }
     else
     {
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
             @foreach (var nota in listaNotasRecentes)
             {
                 <div class="col">
-                    <div class="card card-saas border-0 p-3 h-100 position-relative d-flex flex-column justify-content-between" style="background-color: @ObterCorFundoNota(nota);">
+                    <div class="card card-saas note-card border-0 p-3 h-100 d-flex flex-column justify-content-between shadow-sm rounded-4" 
+                         style="border-left: 6px solid @ObterCorFundoNota(nota) !important; background-color: var(--bg-card) !important;">
+                        
                         <div>
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h6 class="fw-bold text-dark mb-0 text-truncate cursor-pointer" style="max-width: 70%;" @onclick="() => AbrirModalEdicao(nota)">@nota.Title</h6>
-                                <div class="d-flex gap-1">
-                                    <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => ToggleFavorite(nota.Id)" title="Favoritar">
-                                        <span style="filter: @(nota.IsFavorite ? "none" : "grayscale(100%) opacity(0.4)")">⭐</span>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <h6 class="fw-bold theme-text mb-0 text-truncate cursor-pointer pe-2" @onclick="() => AbrirModalEdicao(nota)">
+                                    @nota.Title
+                                </h6>
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    <button class="card-action-btn @(nota.IsFavorite ? "active-fav" : "")" @onclick="() => ToggleFavorite(nota.Id)" title="Favoritar">
+                                        <i class="bi @(nota.IsFavorite ? "bi-star-fill" : "bi-star")"></i>
                                     </button>
-                                    <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => TogglePin(nota.Id)" title="Fixar">
-                                        <span style="filter: grayscale(100%) opacity(0.5);">📌</span>
+                                    <button class="card-action-btn" @onclick="() => TogglePin(nota.Id)" title="Fixar">
+                                        <i class="bi bi-pin-angle"></i>
+                                    </button>
+                                    <button class="card-action-btn" @onclick="() => AbrirModalEdicao(nota)" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="card-action-btn" @onclick="() => DeletarNota(nota.Id)" title="Lixeira">
+                                        <i class="bi bi-trash3"></i>
                                     </button>
                                 </div>
                             </div>
-                            <p class="text-dark opacity-75 small mb-3 cursor-pointer" style="white-space: pre-wrap; min-height: 48px;" @onclick="() => AbrirModalEdicao(nota)">@nota.Content</p>
+
+                            <div class="card-divider my-2"></div>
+
+                            <p class="theme-text opacity-75 small mb-0 cursor-pointer" style="white-space: pre-wrap; min-height: 44px;" @onclick="() => AbrirModalEdicao(nota)">
+                                @nota.Content
+                            </p>
                         </div>
-                        
-                        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-dark border-opacity-10">
-                            <span class="text-muted opacity-75 fw-medium" style="font-size: 0.75rem;">
-                                @nota.CreatedAt.ToString("dd/MM/yyyy")
-                            </span>
-                            <div class="d-flex gap-1">
-                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => AbrirModalEdicao(nota)" title="Editar nota">
-                                    ✏️
-                                </button>
-                                <button class="btn btn-sm bg-white bg-opacity-75 rounded-circle p-1 border-0 shadow-sm" style="width: 28px; height: 28px;" @onclick="() => DeletarNota(nota.Id)" title="Lixeira">
-                                    🗑️
-                                </button>
+
+                        <div>
+                            <div class="card-divider my-2"></div>
+                            <div class="d-flex justify-content-between align-items-center pt-1">
+                                <span class="small text-muted d-flex align-items-center gap-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-calendar3"></i> @nota.CreatedAt.ToString("dd/MM/yyyy")
+                                </span>
+                                <span class="category-badge" style="border-color: @ObterCorFundoNota(nota); color: var(--text-primary);">
+                                    @(listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId)?.Name ?? "Geral")
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -170,12 +207,11 @@
 </div>
 
 <!-- BARRA DE BUSCA E FILTROS -->
-<div class="card card-saas border-0 bg-white p-3 mb-4">
+<div class="card card-saas border-0 bg-white p-3 mb-4 shadow-sm rounded-4">
     <div class="row g-3 align-items-center">
         <div class="col-12 col-md-4">
             <div class="input-group">
-                <span class="input-group-text bg-light border-0 rounded-start-pill ps-3 text-muted">🔍</span>
-                <input @bind="termoBusca" @bind:after="BuscarNotas" @bind:event="oninput" class="form-control bg-light border-0 rounded-end-pill py-2 small" placeholder="Pesquisar notas..." />
+                <input @bind="termoBusca" @bind:after="BuscarNotas" @bind:event="oninput" class="form-control bg-light border-0 rounded-pill py-2 small" placeholder="🔍 Pesquisar notas..." />
             </div>
         </div>
 
@@ -193,16 +229,16 @@
 
 <!-- Paginação -->
 <div class="d-flex justify-content-center align-items-center gap-3 mb-5">
-    <button class="btn btn-outline-secondary rounded-pill px-4 btn-sm bg-white" @onclick="PaginaAnterior" disabled="@(paginaAtual == 1)">
+    <button class="btn btn-outline-secondary rounded-pill px-4 btn-sm theme-dropdown" @onclick="PaginaAnterior" disabled="@(paginaAtual == 1)">
         ← Anterior
     </button>
     <span class="fw-semibold text-muted small">Página @paginaAtual</span>
-    <button class="btn btn-outline-secondary rounded-pill px-4 btn-sm bg-white" @onclick="ProximaPagina" disabled="@(listaNotasRecentes != null && listaNotasRecentes.Count < 5)">
+    <button class="btn btn-outline-secondary rounded-pill px-4 btn-sm theme-dropdown" @onclick="ProximaPagina" disabled="@(listaNotasRecentes != null && listaNotasRecentes.Count < 5)">
         Próxima →
     </button>
 </div>
 
-<!-- MODAL DE EDIÇÃO DE NOTA (FLUTUANTE) -->
+<!-- MODAL DE EDIÇÃO DE NOTA -->
 @if (exibirModalEdicao && notaEdicao != null)
 {
     <div class="modal-backdrop fade show position-fixed top-0 start-0 w-100 h-100" style="background-color: rgba(0,0,0,0.5); z-index: 1040;"></div>
@@ -245,29 +281,44 @@
     </div>
 }
 
+<!-- GERENCIADOR DE CATEGORIAS -->
 <CategoryManagerModal IsVisible="isCategoryModalOpen" OnClose="AoFecharModalCategorias"/>
+
+<!-- NOTIFICAÇÃO TOAST FLUTUANTE (ISOLADA NO FINAL) -->
+@if (mostrarNotificacao)
+{
+    <div class="position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        <div class="toast show align-items-center text-white bg-dark border-0 shadow-lg rounded-3 p-1" role="alert" style="min-width: 250px;">
+            <div class="d-flex align-items-center">
+                <div class="toast-body fw-semibold small">
+                    @statusMensagem
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" @onclick="() => mostrarNotificacao = false"></button>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
     private string novoTitulo = "";
     private string conteudoNota = "";
-    private string categoriaSelecionada = "General";
     private string corSelecionada = "Yellow";
     private string statusMensagem = "";
+    private bool mostrarNotificacao = false;
     private string termoBusca = "";
-    private int? categoriaFiltroId = null; // null = busca todas as categorias
+    private int? categoriaFiltroId = null;
     private string corFiltro = "All";
 
     private List<NoteDto>? listaNotasFixadas;
     private List<NoteDto>? listaNotasRecentes;
     private int paginaAtual = 1;
 
-    // Estado do Modal de Edição
     private bool exibirModalEdicao = false;
     private NoteDto? notaEdicao;
     private string userName = "Usuário";
     private bool isCategoryModalOpen = false;
     private List<CategoryDto> listaCategorias = new();
-    private int? categoriaSelecionadaId; // Guarda o ID numérico da categoria
+    private int? categoriaSelecionadaId;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthStateTask { get; set; }
@@ -279,19 +330,18 @@
             var authState = await AuthStateTask;
             var user = authState.User;
 
-            // 1. Se não estiver autenticado, interrompe e vai para o login
             if (!user.Identity?.IsAuthenticated ?? true)
             {
                 Navigation.NavigateTo("/login");
                 return;
             }
-                // 2. Se estiver autenticado, captura o nome para a saudação "Olá, [Nome]!"
-                userName = user.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
+
+            userName = user.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
                 ?? user.FindFirst("name")?.Value
                 ?? user.Identity?.Name
                 ?? "User";
-            }
-        // 3. Carrega as notas normais
+        }
+
         await CarregarCategorias();
         await CarregarTodasNotas();
     }
@@ -302,7 +352,6 @@
         {
             await CarregarNotasFixadas();
             await CarregarNotasRecentes();
-            // Demais chamadas HTTP...
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
@@ -315,10 +364,9 @@
     private async Task CarregarNotasRecentes()
     {
         var categoryParam = categoriaFiltroId.HasValue ? categoriaFiltroId.Value.ToString() : "";
-        var url = $"api/notes?search={Uri.EscapeDataString(termoBusca)}&categoryId={categoryParam}&color={corFiltro}&page={paginaAtual}&pageSize=5";
+        var url = $"api/notes?search={Uri.EscapeDataString(termoBusca)}&categoryId={categoryParam}&color={corFiltro}&page={paginaAtual}&pageSize=6";
         listaNotasRecentes = await Http.GetFromJsonAsync<List<NoteDto>>(url);
     }
-
 
     private async Task BuscarNotas()
     {
@@ -327,9 +375,9 @@
     }
 
     private async Task CarregarCategorias()
-{
-    listaCategorias = await CategoryService.GetCategoriesAsync();
-}
+    {
+        listaCategorias = await CategoryService.GetCategoriesAsync();
+    }
 
     private async Task SalvarNota()
     {
@@ -337,22 +385,23 @@
         {
             var novaNota = new NoteDto 
             { 
-            Title = novoTitulo, 
-            Content = conteudoNota, 
-            CategoryId = categoriaSelecionadaId, 
-            Color = corSelecionada 
+                Title = novoTitulo, 
+                Content = conteudoNota, 
+                CategoryId = categoriaSelecionadaId, 
+                Color = corSelecionada 
             };
 
             var resposta = await Http.PostAsJsonAsync("api/notes", novaNota);
 
             if (resposta.IsSuccessStatusCode)
             {
-                statusMensagem = "✅ Nota criada com sucesso!";
                 paginaAtual = 1;
                 novoTitulo = "";
                 conteudoNota = "";
                 categoriaSelecionadaId = null;
                 await CarregarTodasNotas();
+
+                _ = ExibirNotificacao("✅ Nota criada com sucesso!");
             }
         }
     }
@@ -398,6 +447,7 @@
             {
                 FecharModalEdicao();
                 await CarregarTodasNotas();
+                _ = ExibirNotificacao("✏️ Nota atualizada com sucesso!");
             }
         }
     }
@@ -408,40 +458,53 @@
         if (!confirmou) return;
 
         await Http.DeleteAsync($"api/notes/{id}");
-        statusMensagem = "🗑️ Nota movida para a lixeira!";
         await CarregarTodasNotas();
+
+        _ = ExibirNotificacao("🗑️ Nota movida para a lixeira.");
     }
 
     private async Task PaginaAnterior() { if (paginaAtual > 1) { paginaAtual--; await CarregarNotasRecentes(); } }
-    private async Task ProximaPagina() { if (listaNotasRecentes?.Count == 5) { paginaAtual++; await CarregarNotasRecentes(); } }
+    private async Task ProximaPagina() { if (listaNotasRecentes?.Count == 6) { paginaAtual++; await CarregarNotasRecentes(); } }
 
     private string ObterCorFundoNota(NoteDto nota)
-{
-    // 1. Se a nota tiver um CategoryId associado, busca a cor Hex na lista de categorias
-    if (nota.CategoryId.HasValue)
     {
-        var categoria = listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId.Value);
-        if (categoria != null && !string.IsNullOrEmpty(categoria.ColorHex))
+        if (nota.CategoryId.HasValue)
         {
-            return categoria.ColorHex;
+            var categoria = listaCategorias.FirstOrDefault(c => c.Id == nota.CategoryId.Value);
+            if (categoria != null && !string.IsNullOrEmpty(categoria.ColorHex))
+            {
+                return categoria.ColorHex;
+            }
         }
+
+        return nota.Color switch
+        {
+            "Yellow" => "#fff692",
+            "Green"  => "#93ffcc",
+            "Blue"   => "#95d5ff",
+            "Pink"   => "#ff838b",
+            "Purple" => "#c48dff",
+            _        => "#fff692"
+        };
     }
 
-    // 2. Fallback: Se não tiver categoria relacional, usa a cor do atributo Color (em Hex)
-    return nota.Color switch
-    {
-        "Yellow" => "#fff692",
-        "Green"  => "#93ffcc",
-        "Blue"   => "#95d5ff",
-        "Pink"   => "#ff838b",
-        "Purple" => "#c48dff",
-        _        => "#fff692"
-    };
-}
-
     private async Task AoFecharModalCategorias()
-{
-    isCategoryModalOpen = false;
-    await CarregarCategorias(); // Atualiza a lista na página principal
-}
+    {
+        isCategoryModalOpen = false;
+        await CarregarCategorias();
+        await CarregarTodasNotas();
+        StateHasChanged();
+    }
+
+    private async Task ExibirNotificacao(string mensagem)
+    {
+        statusMensagem = mensagem;
+        mostrarNotificacao = true;
+        StateHasChanged();
+
+        await Task.Delay(3000);
+
+        mostrarNotificacao = false;
+        StateHasChanged();
+    }
 }
